@@ -1,6 +1,6 @@
 {
   "target": "http://127.0.0.1:8000",
-  "fixture_version": "1.1",
+  "fixture_version": "1.2",
   "description": "Ground truth specification of planted vulnerabilities and test conditions on MockBank localhost fixture. check_name values match the names returned by the implemented checks (recon/checks.py and defense/checks.py); tests/test_fixtures.py enforces this.",
   "expected_findings": [
     {
@@ -33,6 +33,27 @@
         "action": "/login",
         "protocol": "http",
         "csrf_token_present": false
+      }
+    },
+    {
+      "check_name": "username_enumeration",
+      "expected_status": "fail",
+      "expected_severity": "medium",
+      "observable_evidence": "Login endpoint returns distinct 401 messages for known vs unknown synthetic accounts ('Incorrect password' vs 'User not found').",
+      "raw_signals": {
+        "known_user_message": "Incorrect password",
+        "unknown_user_message": "User not found",
+        "http_status": 401
+      }
+    },
+    {
+      "check_name": "credential_harvesting",
+      "expected_status": "fail",
+      "expected_severity": "high",
+      "observable_evidence": "Linked client-side script /static/app.js exposes hardcoded API key 'MB-DEMO-API-KEY-0000'.",
+      "raw_signals": {
+        "asset": "/static/app.js",
+        "exposed_key": "MB-DEMO-API-KEY-0000"
       }
     },
     {

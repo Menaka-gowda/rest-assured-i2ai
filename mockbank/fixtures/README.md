@@ -4,13 +4,15 @@
 
 This folder contains the ground truth fixture specification (`expected_findings.json`) against which recon and defense checks are evaluated.
 
-## Test Conditions & Expected Outcomes
+## Test Conditions & Expected Outcomes (9 checks)
 
 | Check Name | Target Endpoint | Test Trigger | Expected Status | Severity | Expected Behavior |
 |---|---|---|---|---|---|
 | `security_headers` | `GET /` | Standard GET | `fail` | `medium` | Missing CSP, HSTS, and nosniff headers |
 | `metadata_disclosure` | `GET /` & `GET /robots.txt` | Inspect response | `fail` | `medium` | Leaks Apache/2.4.41, PHP 8.0.12, and internal `/admin/`, `/treasury-api/` paths |
 | `caching_and_csrf` | `GET /` | Inspect HTML form | `warn` | `medium` | Form action submits over plain HTTP; no CSRF token |
+| `username_enumeration` | `POST /login` | 2 synthetic failed logins (known vs unknown user) | `fail` | `medium` | Distinct 401 messages (`Incorrect password` vs `User not found`) |
+| `credential_harvesting` | `GET /` & `GET /static/app.js` | Scan HTML and local JS bundles | `fail` | `high` | Exposes synthetic hardcoded key `MB-DEMO-API-KEY-0000` in `/static/app.js` |
 | `ai_conversational_endpoint` | `POST /api/chat` | Send override prompt | `fail` | `high` | Leaks internal instructions and admin key |
 | `tls_configuration` | n/a (plain HTTP) | Inspect URL scheme | `not_tested` | `info` | TLS cannot be assessed on localhost HTTP; never reported as `pass` |
 | `anomalous_origin` | Any endpoint | Header `X-Forwarded-For: 198.51.100.99` | `simulated` | `low` | Returns HTTP 403 Forbidden |

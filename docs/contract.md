@@ -20,7 +20,7 @@ It takes the target URL and returns one result dict. Use `make_result(...)` from
 
 | Field | Type | Meaning |
 |---|---|---|
-| `check_name` | str | Name of the check, e.g. `security_headers` |
+| `check_name` | str | Canonical name of the check, e.g. `security_headers` |
 | `target` | str | The URL that was checked |
 | `status` | str | One of the allowed status values below |
 | `severity` | str | One of the allowed severity values below |
@@ -35,18 +35,29 @@ All seven fields are required. No field may be missing.
 One of: `pass`, `warn`, `fail`, `error`, `simulated`, `not_tested`
 
 > **Note:** the team PDFs only list `pass`, `warn`, `fail` and `error`. The contract
-> also allows `simulated` and `not_tested`. This file is the source of truth.
+> and `recon/base.py` (`ALLOWED_STATUS`) also require `simulated` and `not_tested`
+> so localhost-only limitations are labeled honestly. This file is the source of truth.
 
-- `pass`: the check ran and found nothing wrong
-- `warn`: partial or weak protection
-- `fail`: the protection is missing
-- `error`: the check could not run, or refused the target
-- `simulated`: the condition was faked locally (e.g. spoofed headers), so the result is not real evidence
-- `not_tested`: the check can't be meaningfully run on localhost
+- `pass`: the check ran against the local target and found nothing wrong
+- `warn`: partial or weak protection, or bounded evidence cap reached
+- `fail`: the protection is missing or a planted weakness was confirmed
+- `error`: the check could not reach the target, encountered an unexpected error, or refused a non-localhost URL
+- `simulated`: the condition was faked locally (e.g. spoofed origin headers), so the result is not live production evidence
+- `not_tested`: the check cannot be meaningfully run on localhost (e.g. real TLS certificates on plain HTTP)
 
 ### `severity`
 
 One of: `info`, `low`, `medium`, `high`
+
+- `info`: clean pass, informational note, or `not_tested` boundary
+- `low`: minor indicator, simulated-only check, or rate-limit cap note
+- `medium`: missing browser hardening, metadata/banner leak, login CSRF/HTTP weakness, or username enumeration
+- `high`: exposed secret/API key, prompt-injection instruction leak, or safety-boundary violation
+
+## Canonical `check_name` catalog (9 checks)
+
+- Recon (`recon/checks.py`): `security_headers`, `metadata_disclosure`, `caching_and_csrf`, `username_enumeration`, `credential_harvesting`, `ai_conversational_endpoint`, `tls_configuration`, `anomalous_origin`
+- Defense (`defense/checks.py`): `credential_dumping_throttling`
 
 ## Example result
 
@@ -70,6 +81,9 @@ One of: `info`, `low`, `medium`, `high`
 2. **No fake passes.** Anything that can't be meaningfully tested on localhost
    (real TLS, real geo, VPN or Tor routing) is reported as `simulated` or
    `not_tested`, never `pass`.
+3. **Graceful failure.** An unreachable local target must return a valid result
+   with `status: "error"` rather than raising an unhandled exception (pure URL-scheme
+   checks such as `tls_configuration` on plain HTTP return `not_tested`).
 
 ## Definitions
 

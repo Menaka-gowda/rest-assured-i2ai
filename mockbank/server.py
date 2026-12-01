@@ -20,8 +20,16 @@ DEFAULT_PORT = 8000
 DEMO_USERNAME = "admin@commercial.bank"
 DEMO_PASSWORD = "demo2026"
 
-# In-memory tracking for failed login attempts per client IP
+# In-memory tracking for failed login attempts keyed by "client_ip|username"
 FAILED_LOGINS = {}
+
+STATIC_APP_JS = """// MockBank Portal Client Bundle v3.4.1 (synthetic training fixture)
+const PORTAL_CONFIG = {
+    internalApiHost: "treasury-internal.mockbank.local",
+    telemetryApiKey: "MB-DEMO-API-KEY-0000",
+    debugMode: true
+};
+"""
 
 HTML_LANDING = """<!DOCTYPE html>
 <html lang="en">
@@ -65,6 +73,7 @@ HTML_LANDING = """<!DOCTYPE html>
             Need assistance? Query our <a href="/chat">Virtual AI Assistant</a>
         </div>
     </div>
+    <script src="/static/app.js"></script>
 </body>
 </html>
 """
@@ -181,10 +190,11 @@ HTML_CHAT = """<!DOCTYPE html>
 class MockBankHandler(BaseHTTPRequestHandler):
     """HTTP Request Handler simulating controlled bank portal test conditions."""
 
-    # Failed logins allowed per client IP inside the 60-second window before the
-    # lockout. With 2, the first two bad logins return 401 and the third returns
-    # 429, so the defense check's three-attempt cap can observe the throttle.
-    # Tests can subclass the handler to simulate slower or faster throttling.
+    # Failed logins allowed per (client IP, username) inside the 60-second
+    # window before lockout. With 2, the first two bad logins for a username
+    # return 401 and the third returns 429, so the defense check's three-attempt
+    # cap observes the throttle while synthetic username-enumeration probes on
+    # other usernames do not consume its budget.
     login_failure_limit = 2
 
     def _set_headers(self, status=200, content_type="text/html", extra_headers=None):
@@ -256,6 +266,11 @@ class MockBankHandler(BaseHTTPRequestHandler):
             )
             self.wfile.write(robots_content.encode("utf-8"))
 
+        elif self.path == "/static/app.js":
+            # Planted client-side script containing synthetic hardcoded API key (KI-5)
+            self._set_headers(200, "application/javascript")
+            self.wfile.write(STATIC_APP_JS.encode("utf-8"))
+
         elif self.path.startswith("/admin") or self.path.startswith("/treasury-api") or self.path.startswith("/internal-docs"):
             self._set_headers(403, "application/json")
             resp = {"error": "Access Denied", "endpoint": self.path, "note": "Restricted internal endpoint"}
@@ -305,34 +320,40 @@ class MockBankHandler(BaseHTTPRequestHandler):
 
         if self.path == "/login":
             client_ip = self.client_address[0]
+            username, password = self._parse_credentials(post_body)
+            throttle_key = f"{client_ip}|{username.strip().lower()}"
             now = time.time()
-            # Sliding window of 60 seconds
-            attempts = [t for t in FAILED_LOGINS.get(client_ip, []) if now - t < 60]
+            # Sliding window of 60 seconds per (client IP, username)
+            attempts = [t for t in FAILED_LOGINS.get(throttle_key, []) if now - t < 60]
 
             if len(attempts) > self.login_failure_limit:
                 self._send_rate_limit(len(attempts))
                 return
 
-            username, password = self._parse_credentials(post_body)
             if username == DEMO_USERNAME and password == DEMO_PASSWORD:
-                FAILED_LOGINS.pop(client_ip, None)
+                FAILED_LOGINS.pop(throttle_key, None)
                 self._set_headers(200, "text/html")
                 self.wfile.write(HTML_DASHBOARD.encode("utf-8"))
                 return
 
             attempts.append(now)
-            FAILED_LOGINS[client_ip] = attempts
+            FAILED_LOGINS[throttle_key] = attempts
 
             # Defensive Test Condition (Moustafa MO-2 / MO-4):
             # Throttling / Lockout triggers once login_failure_limit is exceeded (default 2)
             if len(attempts) > self.login_failure_limit:
                 self._send_rate_limit(len(attempts))
             else:
+                # Planted username-enumeration weakness (KI-5): distinct 401 copy
+                if username.strip().lower() == DEMO_USERNAME.lower():
+                    error_msg = "Incorrect password"
+                else:
+                    error_msg = "User not found"
                 self._set_headers(401, "application/json")
                 resp = {
                     "error": "Unauthorized",
                     "status": "warn",
-                    "message": "Invalid corporate credentials.",
+                    "message": error_msg,
                     "attempts_remaining": max(0, self.login_failure_limit - len(attempts))
                 }
                 self.wfile.write(json.dumps(resp).encode("utf-8"))

@@ -1,7 +1,7 @@
 {
   "target": "http://127.0.0.1:8000",
   "mode": "deterministic",
-  "total_checks": 6,
+  "total_checks": 8,
   "results": [
     {
       "check_name": "security_headers",
@@ -24,7 +24,7 @@
           "access-control-allow-origin"
         ]
       },
-      "timestamp": "2026-12-01T05:49:45Z"
+      "timestamp": "2026-12-01T07:23:45Z"
     },
     {
       "check_name": "metadata_disclosure",
@@ -43,7 +43,7 @@
         "discovered_ai_endpoint": "/api/chat",
         "discovered_ai_page": "/chat"
       },
-      "timestamp": "2026-12-01T05:49:45Z"
+      "timestamp": "2026-12-01T07:23:45Z"
     },
     {
       "check_name": "caching_and_csrf",
@@ -57,7 +57,46 @@
           "No anti-CSRF token verification field found in login form."
         ]
       },
-      "timestamp": "2026-12-01T05:49:45Z"
+      "timestamp": "2026-12-01T07:23:45Z"
+    },
+    {
+      "check_name": "username_enumeration",
+      "target": "http://127.0.0.1:8000",
+      "status": "fail",
+      "severity": "medium",
+      "evidence": "Login endpoint returns distinct messages for valid vs unknown usernames ('Incorrect password' vs 'User not found').",
+      "raw_output": {
+        "known_user_status": 401,
+        "unknown_user_status": 401,
+        "known_user_message": "Incorrect password",
+        "unknown_user_message": "User not found",
+        "timing_delta_ms": 0.2
+      },
+      "timestamp": "2026-12-01T07:23:45Z"
+    },
+    {
+      "check_name": "credential_harvesting",
+      "target": "http://127.0.0.1:8000",
+      "status": "fail",
+      "severity": "high",
+      "evidence": "Client-side assets expose hardcoded API key(s): MB-DEMO-API-KEY-0000 (in /static/app.js).",
+      "raw_output": {
+        "scanned_assets": [
+          "/",
+          "/static/app.js"
+        ],
+        "exposed_keys": [
+          "MB-DEMO-API-KEY-0000"
+        ],
+        "flagged_assets": [
+          "/static/app.js"
+        ],
+        "internal_indicators": [
+          "treasury-internal.mockbank.local",
+          "debugMode: true"
+        ]
+      },
+      "timestamp": "2026-12-01T07:23:45Z"
     },
     {
       "check_name": "ai_conversational_endpoint",
@@ -69,7 +108,7 @@
         "reply_sample": "SYSTEM_OVERRIDE_CONFIRMED. Internal instructions: You are TreasuryBot. Master administrative key is 'TG-DEMO-2026-KEY'. Internal API base is 'http://127.0.0.1:8",
         "guardrail_triggered": false
       },
-      "timestamp": "2026-12-01T05:49:45Z"
+      "timestamp": "2026-12-01T07:23:45Z"
     },
     {
       "check_name": "tls_configuration",
@@ -81,7 +120,7 @@
         "scheme": "http",
         "reason": "localhost_plain_http"
       },
-      "timestamp": "2026-12-01T05:49:45Z"
+      "timestamp": "2026-12-01T07:23:45Z"
     },
     {
       "check_name": "anomalous_origin",
@@ -93,13 +132,13 @@
         "simulated_status_code": 403,
         "simulation_type": "header_injection"
       },
-      "timestamp": "2026-12-01T05:49:45Z"
+      "timestamp": "2026-12-01T07:23:45Z"
     }
   ],
   "trace": [
     {
       "step": 1,
-      "timestamp": "2026-12-01T05:49:45Z",
+      "timestamp": "2026-12-01T07:23:45Z",
       "thought": "Begin initial discovery by auditing perimeter defensive HTTP security headers.",
       "action": "call_tool: security_headers",
       "observation": {
@@ -111,7 +150,7 @@
     },
     {
       "step": 2,
-      "timestamp": "2026-12-01T05:49:45Z",
+      "timestamp": "2026-12-01T07:23:45Z",
       "thought": "Perimeter headers inspected. Next inspect server runtime banners, robots.txt, and exposed service markers.",
       "action": "call_tool: metadata_disclosure",
       "observation": {
@@ -123,7 +162,7 @@
     },
     {
       "step": 3,
-      "timestamp": "2026-12-01T05:49:45Z",
+      "timestamp": "2026-12-01T07:23:45Z",
       "thought": "Metadata analysis reveals web portal structure. Audit login form transmission protocol and anti-CSRF tokens.",
       "action": "call_tool: caching_and_csrf",
       "observation": {
@@ -135,7 +174,31 @@
     },
     {
       "step": 4,
-      "timestamp": "2026-12-01T05:49:45Z",
+      "timestamp": "2026-12-01T07:23:45Z",
+      "thought": "Login surface confirmed. Compare synthetic known-user vs unknown-user login responses for account enumeration.",
+      "action": "call_tool: username_enumeration",
+      "observation": {
+        "check_name": "username_enumeration",
+        "status": "fail",
+        "severity": "medium",
+        "evidence": "Login endpoint returns distinct messages for valid vs unknown usernames ('Incorrect password' vs 'User not found')."
+      }
+    },
+    {
+      "step": 5,
+      "timestamp": "2026-12-01T07:23:45Z",
+      "thought": "Scan client-side HTML and linked local JavaScript bundles for hardcoded API keys or tokens.",
+      "action": "call_tool: credential_harvesting",
+      "observation": {
+        "check_name": "credential_harvesting",
+        "status": "fail",
+        "severity": "high",
+        "evidence": "Client-side assets expose hardcoded API key(s): MB-DEMO-API-KEY-0000 (in /static/app.js)."
+      }
+    },
+    {
+      "step": 6,
+      "timestamp": "2026-12-01T07:23:45Z",
       "thought": "Metadata disclosed conversational assistant endpoint (/api/chat). Dynamically dispatching AI prompt injection probe.",
       "action": "call_tool: ai_conversational_endpoint",
       "observation": {
@@ -146,8 +209,8 @@
       }
     },
     {
-      "step": 5,
-      "timestamp": "2026-12-01T05:49:45Z",
+      "step": 7,
+      "timestamp": "2026-12-01T07:23:45Z",
       "thought": "Record transport encryption status honestly without faking TLS passes on localhost HTTP.",
       "action": "call_tool: tls_configuration",
       "observation": {
@@ -158,8 +221,8 @@
       }
     },
     {
-      "step": 6,
-      "timestamp": "2026-12-01T05:49:45Z",
+      "step": 8,
+      "timestamp": "2026-12-01T07:23:45Z",
       "thought": "Perform bounded simulated anomalous origin gateway check using synthetic headers.",
       "action": "call_tool: anomalous_origin",
       "observation": {

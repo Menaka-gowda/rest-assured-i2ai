@@ -6,9 +6,11 @@ from recon.checks import (
     check_ai_conversational_endpoint,
     check_anomalous_origin,
     check_caching_csrf,
+    check_credential_harvesting,
     check_metadata_disclosure,
     check_security_headers,
     check_tls_configuration,
+    check_username_enumeration,
 )
 
 __all__ = [
@@ -18,6 +20,8 @@ __all__ = [
     "check_security_headers",
     "check_metadata_disclosure",
     "check_caching_csrf",
+    "check_username_enumeration",
+    "check_credential_harvesting",
     "check_ai_conversational_endpoint",
     "check_anomalous_origin",
     "check_tls_configuration",

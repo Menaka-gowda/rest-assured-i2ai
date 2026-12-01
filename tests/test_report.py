@@ -36,20 +36,20 @@ class TestReportGenerator(unittest.TestCase):
 
     def test_html_report_structure_and_escaping(self):
         results = list(self.mock_results) + [
-            make_result("defense_throttling", "http://127.0.0.1:8000", "pass", "info", "Locked out after <script>5</script> tries.")
+            make_result("credential_dumping_throttling", "http://127.0.0.1:8000", "pass", "info", "Locked out after <script>5</script> tries.")
         ]
         html = generate_html_report("http://127.0.0.1:8000", results)
         self.assertIn("<title>Reconnaissance & Security Assurance Report</title>", html)
         self.assertIn("security_headers", html)
         self.assertIn("Observation vs. Inference Analysis", html)
-        self.assertIn("defense_throttling (PASS / Info)", html)
+        self.assertIn("credential_dumping_throttling (PASS / Info)", html)
         # Ensure raw <script> tags are escaped
         self.assertNotIn("<script>5</script>", html)
         self.assertIn("&lt;script&gt;5&lt;/script&gt;", html)
 
     def test_dynamic_observation_inference_uses_actual_results(self):
         custom = [
-            make_result("defense_throttling", "http://127.0.0.1:8000", "pass", "info", "429 triggered at attempt 3.")
+            make_result("credential_dumping_throttling", "http://127.0.0.1:8000", "pass", "info", "429 triggered at attempt 3.")
         ]
         md = generate_markdown_report("http://127.0.0.1:8000", custom)
         self.assertIn("429 triggered at attempt 3.", md)

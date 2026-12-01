@@ -74,8 +74,10 @@ Use `python main.py --help` for options. External targets are rejected.
 
 Use `python main.py --no-llm` to force deterministic local checks without model
 API calls, regardless of any configured key. This is the recommended mode for
-repeatable demos. The full demo guide and expected results are in
-[tests/demo_status.md](tests/demo_status.md).
+repeatable demos: it runs all 8 allowlisted recon checks plus the bounded login
+defense check (9 checks total). The full demo guide and expected results are in
+[tests/demo_status.md](tests/demo_status.md), and the accuracy/timing benchmark
+readout is in [docs/acceptance_readout.md](docs/acceptance_readout.md).
 
 The defense check sends at most three fixed synthetic failed logins. Fresh
 MockBank returns `401, 401, 429` (it locks out on the third failed login), which

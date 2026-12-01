@@ -14,11 +14,13 @@ from agent.agent import (
     check_ai_conversational_endpoint,
     check_anomalous_origin,
     check_caching_csrf,
+    check_credential_harvesting,
     check_metadata_disclosure,
     check_security_headers,
     check_tls_configuration,
+    check_username_enumeration,
 )
-from mockbank.server import DEFAULT_HOST, MockBankHandler
+from mockbank.server import DEFAULT_HOST, FAILED_LOGINS, MockBankHandler
 from recon.base import validate_result
 
 TEST_PORT = 8992
@@ -73,6 +75,9 @@ class TestReconAgent(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
+    def setUp(self):
+        FAILED_LOGINS.clear()
+
     def test_refuses_non_localhost_target(self):
         agent = ReconAgent(target_url="http://example.com")
         data = agent.run()
@@ -85,7 +90,7 @@ class TestReconAgent(unittest.TestCase):
     def test_allowlist_and_schemas_aligned(self):
         schema_names = {s["function"]["name"] for s in TOOL_SCHEMAS}
         self.assertEqual(schema_names, set(ALLOWLISTED_TOOLS.keys()))
-        self.assertEqual(len(ALLOWLISTED_TOOLS), 6)
+        self.assertEqual(len(ALLOWLISTED_TOOLS), 8)
 
         agent = ReconAgent(target_url=BASE_URL)
         blocked_tool = agent.execute_tool("arbitrary_shell_exec")
@@ -101,6 +106,8 @@ class TestReconAgent(unittest.TestCase):
             check_security_headers,
             check_metadata_disclosure,
             check_caching_csrf,
+            check_username_enumeration,
+            check_credential_harvesting,
             check_ai_conversational_endpoint,
             check_anomalous_origin,
             check_tls_configuration,
@@ -116,10 +123,12 @@ class TestReconAgent(unittest.TestCase):
         agent = ReconAgent(target_url=BASE_URL, api_key="")
         data = agent.run(use_llm=False)
         self.assertEqual(data["mode"], "deterministic")
-        self.assertEqual(len(data["results"]), 6)
-        self.assertEqual(len(data["trace"]), 6)
+        self.assertEqual(len(data["results"]), 8)
+        self.assertEqual(len(data["trace"]), 8)
 
         check_names = [r["check_name"] for r in data["results"]]
+        self.assertIn("username_enumeration", check_names)
+        self.assertIn("credential_harvesting", check_names)
         self.assertIn("ai_conversational_endpoint", check_names)
         self.assertIn("tls_configuration", check_names)
 

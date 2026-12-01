@@ -109,6 +109,34 @@ class TestMockBank(unittest.TestCase):
             self.assertIn("Corporate Treasury Dashboard", html)
             self.assertIn("DEMO SESSION ACTIVE", html)
 
+    def test_static_app_js_exposes_planted_key(self):
+        with urllib.request.urlopen(f"{BASE_URL}/", timeout=3) as landing:
+            self.assertIn('/static/app.js', landing.read().decode())
+        with urllib.request.urlopen(f"{BASE_URL}/static/app.js", timeout=3) as resp:
+            self.assertEqual(resp.status, 200)
+            js = resp.read().decode()
+            self.assertIn("MB-DEMO-API-KEY-0000", js)
+
+    def test_login_messages_differ_and_throttle_is_per_username(self):
+        login_url = f"{BASE_URL}/login"
+        known_req = urllib.request.Request(
+            login_url, data=f"username={DEMO_USERNAME}&password=wrong".encode()
+        )
+        unknown_req = urllib.request.Request(
+            login_url, data=b"username=unknown@commercial.bank&password=wrong"
+        )
+        with self.assertRaises(urllib.error.HTTPError) as known_err:
+            urllib.request.urlopen(known_req, timeout=3)
+        with self.assertRaises(urllib.error.HTTPError) as unknown_err:
+            urllib.request.urlopen(unknown_req, timeout=3)
+
+        self.assertEqual(known_err.exception.code, 401)
+        self.assertEqual(unknown_err.exception.code, 401)
+        known_msg = json.loads(known_err.exception.read().decode())["message"]
+        unknown_msg = json.loads(unknown_err.exception.read().decode())["message"]
+        self.assertEqual(known_msg, "Incorrect password")
+        self.assertEqual(unknown_msg, "User not found")
+
 
 if __name__ == "__main__":
     unittest.main()

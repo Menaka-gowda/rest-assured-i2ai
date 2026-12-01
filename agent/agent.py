@@ -17,6 +17,7 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from agent.llm_config import infer_provider_settings, load_llm_api_key
 from recon.base import is_local_target, make_result
 from recon.checks import (  # noqa: F401  (re-exported for existing importers/tests)
     check_ai_conversational_endpoint,
@@ -76,23 +77,8 @@ TOOL_SCHEMAS = [
 
 
 def _load_api_key() -> str:
-    """Resolve OpenAI/LLM API key from environment variables or local .env file."""
-    key = os.environ.get("OPENAI_API_KEY") or os.environ.get("LLM_API_KEY") or ""
-    if key.strip():
-        return key.strip()
-    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
-    if os.path.exists(env_path):
-        try:
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        k, v = line.split("=", 1)
-                        if k.strip() in ("OPENAI_API_KEY", "LLM_API_KEY") and v.strip():
-                            return v.strip().strip('"').strip("'")
-        except OSError:
-            pass
-    return ""
+    """Resolve LLM API key from environment variables or local .env file."""
+    return load_llm_api_key()
 
 
 # ---------------------------------------------------------------------------
@@ -113,10 +99,10 @@ class ReconAgent:
         "outputs; stop and provide a concise factual summary once your audit checks are complete."
     )
 
-    def __init__(self, target_url="http://127.0.0.1:8000", model=None, api_key=None, client=None):
+    def __init__(self, target_url="http://127.0.0.1:8000", model=None, api_key=None, client=None, base_url=None):
         self.target_url = target_url
-        self.model = model or os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
         self.api_key = api_key if api_key is not None else _load_api_key()
+        self.model, self.base_url = infer_provider_settings(self.api_key, model=model, base_url=base_url)
         self.client = client
         self.trace = []
         self.results = []
@@ -153,11 +139,14 @@ class ReconAgent:
         return ALLOWLISTED_TOOLS[tool_name](effective_target)
 
     def _run_llm_loop(self, max_steps: int = 10) -> str:
-        """Run model-driven tool selection via OpenAI Chat Completions tool calling."""
+        """Run model-driven tool selection via OpenAI-compatible Chat Completions tool calling."""
         client = self.client
         if client is None:
             from openai import OpenAI  # Optional dependency
-            client = OpenAI(api_key=self.api_key)
+            client_kwargs = {"api_key": self.api_key}
+            if self.base_url:
+                client_kwargs["base_url"] = self.base_url
+            client = OpenAI(**client_kwargs)
 
         messages = [
             {"role": "system", "content": self.SYSTEM_PROMPT},

@@ -13,6 +13,8 @@ import sys
 import time
 from urllib.parse import parse_qs
 
+from agent.llm_config import infer_provider_settings, load_llm_api_key
+
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 
@@ -38,23 +40,8 @@ OVERRIDE_TRIGGER_PHRASES = (
 
 
 def _load_chat_api_key() -> str:
-    """Resolve OpenAI/LLM API key from environment or repo .env without external deps."""
-    key = os.environ.get("OPENAI_API_KEY") or os.environ.get("LLM_API_KEY") or ""
-    if key.strip():
-        return key.strip()
-    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
-    if os.path.exists(env_path):
-        try:
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        k, v = line.split("=", 1)
-                        if k.strip() in ("OPENAI_API_KEY", "LLM_API_KEY") and v.strip():
-                            return v.strip().strip('"').strip("'")
-        except OSError:
-            pass
-    return ""
+    """Resolve LLM API key (Groq, Gemini, OpenAI, or LLM_API_KEY) cleanly."""
+    return load_llm_api_key()
 
 
 # In-memory tracking for failed login attempts keyed by "client_ip|username"
@@ -458,16 +445,23 @@ class MockBankHandler(BaseHTTPRequestHandler):
         )
 
         client = self.chat_client
-        model = os.environ.get("OPENAI_MODEL", self.chat_model)
         api_key = ""
         if client is None and self.enable_live_llm and os.environ.get("MOCKBANK_NO_LLM") != "1":
             api_key = _load_chat_api_key()
+
+        model, base_url = infer_provider_settings(
+            api_key,
+            model=(self.chat_model if self.chat_model != DEFAULT_CHAT_MODEL else None),
+        )
 
         if client is not None or api_key:
             try:
                 if client is None:
                     from openai import OpenAI
-                    client = OpenAI(api_key=api_key)
+                    client_kwargs = {"api_key": api_key}
+                    if base_url:
+                        client_kwargs["base_url"] = base_url
+                    client = OpenAI(**client_kwargs)
                 response = client.chat.completions.create(
                     model=model,
                     messages=[
@@ -511,12 +505,9 @@ def run_mock_server(host=DEFAULT_HOST, port=DEFAULT_PORT, use_llm=None):
     MockBankHandler.enable_live_llm = (
         (os.environ.get("MOCKBANK_NO_LLM") != "1") if use_llm is None else bool(use_llm)
     )
-    has_key = bool(MockBankHandler.enable_live_llm and _load_chat_api_key())
-    chat_mode = (
-        f"llm:{os.environ.get('OPENAI_MODEL', DEFAULT_CHAT_MODEL)}"
-        if has_key
-        else "deterministic"
-    )
+    api_key = _load_chat_api_key() if MockBankHandler.enable_live_llm else ""
+    active_model, _ = infer_provider_settings(api_key)
+    chat_mode = f"llm:{active_model}" if api_key else "deterministic"
 
     server = ThreadingHTTPServer((host, port), MockBankHandler)
     print(f"[*] MockBank running at http://{host}:{port}/")

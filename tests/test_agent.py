@@ -151,6 +151,18 @@ class TestReconAgent(unittest.TestCase):
         for r in data["results"]:
             validate_result(r)
 
+    def test_free_provider_auto_detection(self):
+        groq_agent = ReconAgent(target_url=BASE_URL, api_key="gsk_fake_test_key")
+        self.assertEqual(groq_agent.model, "llama-3.3-70b-versatile")
+        self.assertEqual(groq_agent.base_url, "https://api.groq.com/openai/v1")
+
+        gemini_agent = ReconAgent(target_url=BASE_URL, api_key="AIzaSyFakeTestKey")
+        self.assertEqual(gemini_agent.model, "gemini-2.5-flash")
+        self.assertEqual(
+            gemini_agent.base_url,
+            "https://generativelanguage.googleapis.com/v1beta/openai/",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

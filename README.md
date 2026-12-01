@@ -42,6 +42,51 @@ Run the tests:
 python -m unittest discover -s tests -v
 ```
 
+## Run the local workflow
+
+From the repository root, start MockBank in one terminal:
+
+```bash
+python -m mockbank.server
+```
+
+In another terminal, with the same Python environment active:
+
+```bash
+python main.py
+```
+
+The CLI checks MockBank's health, runs the current agent and bounded login defense
+check, and saves `results.json`,
+`trace.json`, `sample_report.md`, and `sample_report.html` in the gitignored
+`outputs/` folder. Each run replaces these filenames. To choose a different
+local target or output folder:
+
+```bash
+python main.py --target http://127.0.0.1:8000 --output-dir outputs/demo
+```
+
+`--target` defaults to the exported `MOCKBANK_URL` environment variable, or
+`http://127.0.0.1:8000`. The CLI does not load `.env` files automatically.
+Use `python main.py --help` for options. External targets are rejected.
+
+Use `python main.py --no-llm` to force deterministic local checks without model
+API calls. The full demo guide and expected results are in
+[tests/demo_status.md](tests/demo_status.md).
+
+The defense check sends at most three fixed synthetic failed logins. Fresh
+MockBank normally returns three HTTP 401 responses, reported as a limited warning:
+its default throttling threshold is beyond the check's cap. See `defense/README.md`.
+
+The updated agent supports LLM tool calling when model credentials are configured,
+and a deterministic mode otherwise. The CLI prints the actual mode returned by
+the agent, including any fallback. Report observations are generated from the
+check results; retain `results.json` as supporting evidence.
+
+Exit code `0` means execution completed, including expected `fail`/`warn`
+security findings. Code `1` indicates a preflight, execution, check, or output
+error; code `2` indicates invalid CLI arguments.
+
 ## Folder ownership
 
 | Path | Owner | Purpose |
@@ -53,7 +98,7 @@ python -m unittest discover -s tests -v
 | `mockbank/` | Menaka | Tiny local test app |
 | `tests/` | Moustafa | Tests and demo status |
 | `docs/` | Justin (Kidus signs off technical criteria) | Documentation, contract, checklist |
-| `main.py` | Moustafa | CLI entry point (placeholder for now) |
+| `main.py` | Moustafa | Local CLI entry point: agent execution and report/trace output |
 
 The result format every check must return is in [docs/contract.md](docs/contract.md).
 

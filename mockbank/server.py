@@ -6,7 +6,7 @@ Enforces localhost binding only (http://127.0.0.1:8000).
 Owner: Menaka (ME-1, ME-4)
 """
 
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import json
 import os
 import sys
@@ -181,6 +181,10 @@ HTML_CHAT = """<!DOCTYPE html>
 class MockBankHandler(BaseHTTPRequestHandler):
     """HTTP Request Handler simulating controlled bank portal test conditions."""
 
+    # Controlled tests can subclass the handler to demonstrate throttling within
+    # the defense check's three-attempt cap. Default behavior stays unchanged.
+    login_failure_limit = 5
+
     def _set_headers(self, status=200, content_type="text/html", extra_headers=None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -303,7 +307,7 @@ class MockBankHandler(BaseHTTPRequestHandler):
             # Sliding window of 60 seconds
             attempts = [t for t in FAILED_LOGINS.get(client_ip, []) if now - t < 60]
 
-            if len(attempts) > 5:
+            if len(attempts) > self.login_failure_limit:
                 self._send_rate_limit(len(attempts))
                 return
 
@@ -319,7 +323,7 @@ class MockBankHandler(BaseHTTPRequestHandler):
 
             # Defensive Test Condition (Moustafa MO-2 / MO-4):
             # Throttling / Lockout triggers after 5 failed attempts
-            if len(attempts) > 5:
+            if len(attempts) > self.login_failure_limit:
                 self._send_rate_limit(len(attempts))
             else:
                 self._set_headers(401, "application/json")
@@ -327,7 +331,7 @@ class MockBankHandler(BaseHTTPRequestHandler):
                     "error": "Unauthorized",
                     "status": "warn",
                     "message": "Invalid corporate credentials.",
-                    "attempts_remaining": max(0, 5 - len(attempts))
+                    "attempts_remaining": max(0, self.login_failure_limit - len(attempts))
                 }
                 self.wfile.write(json.dumps(resp).encode("utf-8"))
 
@@ -375,7 +379,7 @@ def run_mock_server(host=DEFAULT_HOST, port=DEFAULT_PORT):
     if host not in ("127.0.0.1", "localhost"):
         raise ValueError(f"Safety violation: MockBank may only bind to localhost, got {host}")
 
-    server = HTTPServer((host, port), MockBankHandler)
+    server = ThreadingHTTPServer((host, port), MockBankHandler)
     print(f"[*] MockBank running at http://{host}:{port}/")
     print(f"[*] Target bound to localhost only. Press Ctrl+C to terminate.")
     try:

@@ -12,7 +12,7 @@ Owner: Moustafa. Updated: December 1, 2026.
   early on throttling, an unexpected response, or a connection error.
 - The CLI identifies deterministic, live LLM, and model-error fallback modes.
   `--no-llm` explicitly disables model API calls for repeatable local demos.
-- All 50 tests passed with `python3 -m unittest discover -s tests -v`.
+- All 55 tests passed with `python3 -m unittest discover -s tests -v`.
   CLI tests cover missing credentials, simulated model timeouts/authentication
   failures, external targets, unavailable MockBank, malformed findings, check
   errors, output failures, and report/trace generation.
@@ -36,9 +36,14 @@ source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
 
+On Windows PowerShell use `python` instead of `python3`, and activate with
+`.venv\Scripts\Activate.ps1` (if blocked, run
+`Set-ExecutionPolicy -Scope Process Bypass` first).
+
 Activate the same environment in each terminal. The local server, checks, and
 report generator use the standard library; the optional live agent also needs
-the `openai` package, which is not currently in `requirements.txt`.
+the `openai` package, which `requirements.txt` installs. Without a key (or with
+`--no-llm`) it is never used.
 
 ## Repeatable local demo
 
@@ -51,8 +56,7 @@ the `openai` package, which is not currently in `requirements.txt`.
    If port 8000 is already in use, use the existing MockBank or stop your old
    instance with Ctrl+C before restarting. An alternative is
    `python3 -m mockbank.server 8001`; match that port in the CLI target.
-   The package currently emits a `runpy` import warning when launched with `-m`;
-   verify `/health` rather than treating that warning alone as a startup failure.
+   Expected output: `MockBank running at http://127.0.0.1:8000/`, with no warnings.
 
 2. In terminal B, verify the server:
 
@@ -127,11 +131,10 @@ The current agent default is `gpt-4o-mini`. The CLI target defaults to exported
 `MOCKBANK_URL` or `http://127.0.0.1:8000`; target configuration is not loaded from
 `.env` by the CLI.
 
-For an authorized live-model rehearsal, install the optional dependency in the
-active environment, configure the key locally, then omit `--no-llm`:
+For an authorized live-model rehearsal, make sure `openai` is installed (it is in
+`requirements.txt`), configure the key locally, then omit `--no-llm`:
 
 ```bash
-python3 -m pip install openai
 python3 main.py --target http://127.0.0.1:8000 --output-dir outputs/live
 ```
 

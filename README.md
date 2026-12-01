@@ -67,11 +67,14 @@ python main.py --target http://127.0.0.1:8000 --output-dir outputs/demo
 ```
 
 `--target` defaults to the exported `MOCKBANK_URL` environment variable, or
-`http://127.0.0.1:8000`. The CLI does not load `.env` files automatically.
+`http://127.0.0.1:8000`. The CLI itself does not read `.env` for the target, but the
+agent does read `LLM_API_KEY` or `OPENAI_API_KEY` from the environment or a local
+`.env`. If a key is present, `python main.py` makes live model calls.
 Use `python main.py --help` for options. External targets are rejected.
 
 Use `python main.py --no-llm` to force deterministic local checks without model
-API calls. The full demo guide and expected results are in
+API calls, regardless of any configured key. This is the recommended mode for
+repeatable demos. The full demo guide and expected results are in
 [tests/demo_status.md](tests/demo_status.md).
 
 The defense check sends at most three fixed synthetic failed logins. Fresh

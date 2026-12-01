@@ -164,16 +164,20 @@ class ReconAgent:
             msg = response.choices[0].message
             tool_calls = getattr(msg, "tool_calls", None) or []
 
-            assistant_entry = {"role": "assistant", "content": msg.content or ""}
-            if tool_calls:
-                assistant_entry["tool_calls"] = [
-                    {
-                        "id": tc.id,
-                        "type": "function",
-                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                    }
-                    for tc in tool_calls
-                ]
+            if hasattr(msg, "model_dump"):
+                # Preserves provider metadata (e.g., Gemini thought_signature on tool_calls).
+                assistant_entry = msg.model_dump(exclude_none=True)
+            else:
+                assistant_entry = {"role": "assistant", "content": msg.content or ""}
+                if tool_calls:
+                    assistant_entry["tool_calls"] = [
+                        {
+                            "id": tc.id,
+                            "type": "function",
+                            "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                        }
+                        for tc in tool_calls
+                    ]
             messages.append(assistant_entry)
 
             if not tool_calls:

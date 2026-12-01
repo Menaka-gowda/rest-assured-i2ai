@@ -13,7 +13,7 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
+GEMINI_DEFAULT_MODEL = "gemini-flash-lite-latest"
 
 OPENAI_DEFAULT_MODEL = "gpt-4o-mini"
 
@@ -80,7 +80,7 @@ def infer_provider_settings(
     ):
         return explicit_model or GROQ_DEFAULT_MODEL, explicit_base or GROQ_BASE_URL
 
-    if api_key.startswith("AIza") or (
+    if api_key.startswith(("AIza", "AQ.")) or (
         api_key and api_key == _get_setting("GEMINI_API_KEY", dotenv_vals)
     ):
         return explicit_model or GEMINI_DEFAULT_MODEL, explicit_base or GEMINI_BASE_URL

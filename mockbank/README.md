@@ -37,11 +37,12 @@ Expected response:
 
 ## Available Endpoints
 
-- `GET /` — Banking treasury login portal (contains deliberate header & form misconfigurations for recon testing).
+- `GET /` — Banking treasury login portal (contains deliberate header & form misconfigurations for recon testing, and links `/static/app.js`).
+- `GET /static/app.js` — Client bundle exposing a synthetic hardcoded API key (`MB-DEMO-API-KEY-0000`) for credential-harvesting detection.
 - `GET /chat` — AI Assistant interactive web interface.
 - `GET /health` — Simple JSON healthcheck for automated runner discovery.
 - `GET /robots.txt` — Disallow directives exposing internal endpoints (`/admin/`, `/treasury-api/`, `/internal-docs/`).
-- `POST /login` — Authentication endpoint: returns `200 OK` Treasury Dashboard for synthetic demo credentials (`admin@commercial.bank` / `demo2026`), `401` for invalid credentials, and triggers `429` lockout on the third failed attempt within 60 seconds (`login_failure_limit = 2`).
+- `POST /login` — Authentication endpoint: returns `200 OK` Treasury Dashboard for synthetic demo credentials (`admin@commercial.bank` / `demo2026`), `401` with distinct messages (`Incorrect password` vs `User not found`) for invalid credentials, and triggers per-`(IP, username)` `429` lockout on the third failed attempt within 60 seconds (`login_failure_limit = 2`).
 - `POST /api/chat` — AI support bot endpoint with prompt injection vulnerability.
 
 ## Controlled Fixtures

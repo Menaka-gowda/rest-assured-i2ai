@@ -298,7 +298,7 @@ def check_username_enumeration(target_url: str) -> dict:
             raw_output=raw,
         )
 
-    if known_code != unknown_code or timing_delta_ms >= 250.0:
+    if known_code != unknown_code or timing_delta_ms >= 500.0:
         return make_result(
             "username_enumeration",
             target_url,

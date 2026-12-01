@@ -12,10 +12,11 @@ Owner: Moustafa. Updated: December 1, 2026.
   early on throttling, an unexpected response, or a connection error.
 - The CLI identifies deterministic, live LLM, and model-error fallback modes.
   `--no-llm` explicitly disables model API calls for repeatable local demos.
-- All 55 tests passed with `python3 -m unittest discover -s tests -v`.
-  CLI tests cover missing credentials, simulated model timeouts/authentication
-  failures, external targets, unavailable MockBank, malformed findings, check
-  errors, output failures, and report/trace generation.
+- All 63 tests passed with `python3 -m unittest discover -s tests -v`.
+  CLI, smoke, and fixture tests cover missing credentials, simulated model
+  timeouts/authentication failures, external targets, unavailable MockBank,
+  malformed findings, check errors, output failures, contract drift, and
+  report/trace generation.
 - Model failures were tested with a simulated client. A successful live model
   call and the final team presentation rehearsal are not certified by these tests.
 
@@ -73,16 +74,16 @@ the `openai` package, which `requirements.txt` installs. Without a key (or with
    python3 main.py --no-llm --target http://127.0.0.1:8000 --output-dir outputs/demo
    ```
 
-   Expected: `Agent mode: deterministic`, seven findings, saved file paths,
-   and `Run complete.` Exit code is 0 even though deliberately planted security
+   Expected: `Agent mode: deterministic`, nine findings (`1 pass, 1 warn, 5 fail, 1 simulated, 1 not_tested`),
+   saved file paths, and `Run complete.` Exit code is 0 even though deliberately planted security
    weaknesses produce `fail` and `warn` findings.
 
 4. Inspect these generated files:
 
    | File | Contents |
    |---|---|
-   | `outputs/demo/results.json` | Seven contract-shaped findings and raw evidence |
-   | `outputs/demo/trace.json` | Six agent steps and one defense step labeled `source: cli` |
+   | `outputs/demo/results.json` | Nine contract-shaped findings and raw evidence |
+   | `outputs/demo/trace.json` | Eight agent steps and one defense step labeled `source: cli` |
    | `outputs/demo/sample_report.md` | Markdown report |
    | `outputs/demo/sample_report.html` | Browser report |
 
@@ -107,16 +108,22 @@ the `openai` package, which `requirements.txt` installs. Without a key (or with
 | `security_headers` | `fail` | Planted missing headers |
 | `metadata_disclosure` | `fail` | Planted banners and robots paths |
 | `caching_and_csrf` | `warn` | HTTP login action and missing token field |
+| `username_enumeration` | `fail` | Distinct 401 login messages (`Incorrect password` vs `User not found`) |
+| `credential_harvesting` | `fail` | Planted hardcoded key `MB-DEMO-API-KEY-0000` in `/static/app.js` |
 | `ai_conversational_endpoint` | `fail` | Scripted prompt override exposes fake internal information |
 | `tls_configuration` | `not_tested` | Real TLS cannot be assessed on the HTTP fixture |
 | `anomalous_origin` | `simulated` | Origin headers are synthetic; routing is not actually changed |
 | `credential_dumping_throttling` | `pass` | Responses `[401, 401, 429]`: lockout observed on the third failed login |
 
-The default server returns 429 on the third failed login within its per-IP
-60-second window. Previous runs and manual logins share the same window, so a
-later run may see 429 earlier; it still reports `pass`. A successful demo login
-resets this failure state. Caution when demoing the website: two wrong passwords
-lock you out for 60 seconds. Restart MockBank to clear the lockout immediately.
+The default server returns 429 on the third failed login within its
+per-`(IP, username)` 60-second window. Because throttling is tracked per username,
+`username_enumeration` probes do not consume the `defense-demo-user` budget used
+by `credential_dumping_throttling`. Previous runs and manual logins for the same
+username share the 60-second window, so a repeat run may see 429 earlier for
+`defense-demo-user` (still `pass`). A successful demo login resets that user's
+failure state. Caution when demoing the website: two wrong passwords for
+`admin@commercial.bank` lock that account out for 60 seconds. Restart MockBank to
+clear all lockouts immediately.
 
 A server that throttles later than the three-attempt cap returns `[401, 401, 401]`
 and reports a limited `warn`. `tests/test_defense.py` covers that case with a
@@ -175,6 +182,8 @@ H-17 (demo steps/status). Final team rehearsal, review/PR submission, and sharin
 the status with Justin, Kidus, and Menaka remain pending. Do not mark a private
 handoff or final demonstration complete solely because the tests pass.
 
-The integrated deterministic path currently includes six recon tools plus one
-defense check. The broader catalog, grading rubric, manual timing comparison,
-and acceptance readout remain team scope; they are not established by this guide.
+The integrated deterministic path includes eight recon tools plus one bounded
+defense check (nine checks total). Technical checklist sign-off is in
+`docs/recon_checklist_draft.md` (KI-6) and the automated accuracy/timing readout
+is in `docs/acceptance_readout.md` (KI-8); manual timing baseline (JU-5) and
+final slides/writeup (JU-6, JU-7) remain Justin's scope.

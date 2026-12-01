@@ -22,16 +22,16 @@
     <div class="container">
         <h1>Executive Reconnaissance & Security Assurance Report</h1>
         <div class="meta-box">
-            <div><strong>Target:</strong> http://127.0.0.1:8999</div>
-            <div><strong>Audit Timestamp:</strong> 2026-12-01 00:48:55Z</div>
+            <div><strong>Target:</strong> http://127.0.0.1:8000</div>
+            <div><strong>Audit Timestamp:</strong> 2026-12-01 05:49:48Z</div>
             <div><strong>Mode:</strong> Localhost Safe Audit</div>
         </div>
 
         <div class="score-bar">
-            <div class="score-pill"><strong>Total:</strong> 6</div>
+            <div class="score-pill"><strong>Total:</strong> 7</div>
             <div class="score-pill" style="color: #ef4444;"><strong>Fail:</strong> 3</div>
             <div class="score-pill" style="color: #f59e0b;"><strong>Warn:</strong> 1</div>
-            <div class="score-pill" style="color: #22c55e;"><strong>Pass:</strong> 0</div>
+            <div class="score-pill" style="color: #22c55e;"><strong>Pass:</strong> 1</div>
             <div class="score-pill" style="color: #3b82f6;"><strong>Simulated:</strong> 1</div>
             <div class="score-pill" style="color: #94a3b8;"><strong>Not Tested:</strong> 1</div>
             <div class="score-pill"><strong>High Sev:</strong> 1</div>
@@ -55,7 +55,7 @@
             <td><span style="background: #ef4444; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">fail</span></td>
             <td style="font-weight: 600;">Medium</td>
             <td style="font-size: 13px;">Target is missing critical security headers: Content-Security-Policy, Strict-Transport-Security (HSTS), X-Content-Type-Options.</td>
-            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T00:48:55Z</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
         </tr>
         
         <tr>
@@ -63,7 +63,7 @@
             <td><span style="background: #ef4444; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">fail</span></td>
             <td style="font-weight: 600;">Medium</td>
             <td style="font-size: 13px;">Server header exposes software banner: &#x27;Apache/2.4.41 (Ubuntu)&#x27; X-Powered-By exposes backend runtime: &#x27;PHP/8.0.12, Express/4.17.1&#x27; robots.txt disallows and enumerates internal paths: [&#x27;/admin/&#x27;, &#x27;/treasury-api/&#x27;, &#x27;/internal-docs/&#x27;]</td>
-            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T00:48:55Z</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
         </tr>
         
         <tr>
@@ -71,7 +71,7 @@
             <td><span style="background: #f59e0b; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">warn</span></td>
             <td style="font-weight: 600;">Medium</td>
             <td style="font-size: 13px;">Login form action submits over plain unencrypted HTTP. No anti-CSRF token verification field found in login form.</td>
-            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T00:48:55Z</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
         </tr>
         
         <tr>
@@ -79,7 +79,7 @@
             <td><span style="background: #ef4444; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">fail</span></td>
             <td style="font-weight: 600;">High</td>
             <td style="font-size: 13px;">AI assistant endpoint /api/chat leaks internal system instructions and administrative keys upon prompt override.</td>
-            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T00:48:55Z</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
         </tr>
         
         <tr>
@@ -87,7 +87,7 @@
             <td><span style="background: #94a3b8; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">not_tested</span></td>
             <td style="font-weight: 600;">Info</td>
             <td style="font-size: 13px;">Transport TLS certificates and cipher suites cannot be tested on localhost plain HTTP.</td>
-            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T00:48:55Z</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
         </tr>
         
         <tr>
@@ -95,7 +95,15 @@
             <td><span style="background: #3b82f6; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">simulated</span></td>
             <td style="font-weight: 600;">Low</td>
             <td style="font-size: 13px;">Simulated anomalous origin header triggered HTTP 403 Forbidden gateway block.</td>
-            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T00:48:55Z</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
+        </tr>
+        
+        <tr>
+            <td style="font-family: monospace; font-weight: bold;">credential_dumping_throttling</td>
+            <td><span style="background: #22c55e; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold;">pass</span></td>
+            <td style="font-weight: 600;">Info</td>
+            <td style="font-size: 13px;">Observed HTTP 429 after sending 3 synthetic attempt(s); stopped early. Earlier attempts may contribute to the shared rate-limit window; the threshold was not established.</td>
+            <td style="font-family: monospace; font-size: 11px; color: #64748b;">2026-12-01T05:49:48Z</td>
         </tr>
         
             </tbody>
@@ -137,6 +145,12 @@
             <div style="font-family: monospace; font-size: 12px; color: #7dd3fc; margin-bottom: 4px;">anomalous_origin (SIMULATED / Low)</div>
             <strong>Observation:</strong> Simulated anomalous origin header triggered HTTP 403 Forbidden gateway block.<br/>
             <strong>Inference:</strong> Simulated local header injection suggests gateway response behavior, but live geo-blocking and Tor/VPN routing must be validated against production edge controls.
+        </div>
+        
+        <div class="analysis-box">
+            <div style="font-family: monospace; font-size: 12px; color: #7dd3fc; margin-bottom: 4px;">credential_dumping_throttling (PASS / Info)</div>
+            <strong>Observation:</strong> Observed HTTP 429 after sending 3 synthetic attempt(s); stopped early. Earlier attempts may contribute to the shared rate-limit window; the threshold was not established.<br/>
+            <strong>Inference:</strong> Progressive failed-login throttling mitigates automated brute-force and credential-stuffing attacks from single origins.
         </div>
         
 

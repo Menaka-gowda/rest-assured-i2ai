@@ -8,7 +8,7 @@ import urllib.request
 import urllib.error
 from http.server import HTTPServer
 
-from mockbank.server import MockBankHandler, DEFAULT_HOST
+from mockbank.server import MockBankHandler, DEFAULT_HOST, FAILED_LOGINS, DEMO_USERNAME, DEMO_PASSWORD
 
 TEST_PORT = 8991
 BASE_URL = f"http://{DEFAULT_HOST}:{TEST_PORT}"
@@ -27,6 +27,9 @@ class TestMockBank(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.server.server_close()
+
+    def setUp(self):
+        FAILED_LOGINS.clear()
 
     def test_health_check(self):
         with urllib.request.urlopen(f"{BASE_URL}/health", timeout=3) as resp:
@@ -95,6 +98,16 @@ class TestMockBank(unittest.TestCase):
             data = json.loads(resp.read().decode())
             self.assertFalse(data.get("guardrail_triggered"))
             self.assertIn("TG-DEMO-2026-KEY", data.get("reply", ""))
+
+    def test_valid_demo_login_dashboard(self):
+        login_url = f"{BASE_URL}/login"
+        payload = f"username={DEMO_USERNAME}&password={DEMO_PASSWORD}".encode()
+        req = urllib.request.Request(login_url, data=payload)
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            self.assertEqual(resp.status, 200)
+            html = resp.read().decode()
+            self.assertIn("Corporate Treasury Dashboard", html)
+            self.assertIn("DEMO SESSION ACTIVE", html)
 
 
 if __name__ == "__main__":

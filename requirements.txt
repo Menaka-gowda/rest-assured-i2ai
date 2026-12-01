@@ -1,1 +1,4 @@
 requests
+# Optional: only needed for the live LLM tool-calling agent. Without it (or without a
+# key) the agent falls back to deterministic checks, and `main.py --no-llm` never uses it.
+openai>=1.0.0

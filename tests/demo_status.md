@@ -12,7 +12,7 @@ Owner: Moustafa. Updated: December 1, 2026.
   early on throttling, an unexpected response, or a connection error.
 - The CLI identifies deterministic, live LLM, and model-error fallback modes.
   `--no-llm` explicitly disables model API calls for repeatable local demos.
-- All 50 tests passed with `python3 -m unittest discover -s tests -v`.
+- All 55 tests passed with `python3 -m unittest discover -s tests -v`.
   CLI tests cover missing credentials, simulated model timeouts/authentication
   failures, external targets, unavailable MockBank, malformed findings, check
   errors, output failures, and report/trace generation.
@@ -36,9 +36,14 @@ source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
 
+On Windows PowerShell use `python` instead of `python3`, and activate with
+`.venv\Scripts\Activate.ps1` (if blocked, run
+`Set-ExecutionPolicy -Scope Process Bypass` first).
+
 Activate the same environment in each terminal. The local server, checks, and
 report generator use the standard library; the optional live agent also needs
-the `openai` package, which is not currently in `requirements.txt`.
+the `openai` package, which `requirements.txt` installs. Without a key (or with
+`--no-llm`) it is never used.
 
 ## Repeatable local demo
 
@@ -51,8 +56,7 @@ the `openai` package, which is not currently in `requirements.txt`.
    If port 8000 is already in use, use the existing MockBank or stop your old
    instance with Ctrl+C before restarting. An alternative is
    `python3 -m mockbank.server 8001`; match that port in the CLI target.
-   The package currently emits a `runpy` import warning when launched with `-m`;
-   verify `/health` rather than treating that warning alone as a startup failure.
+   Expected output: `MockBank running at http://127.0.0.1:8000/`, with no warnings.
 
 2. In terminal B, verify the server:
 
@@ -106,17 +110,17 @@ the `openai` package, which is not currently in `requirements.txt`.
 | `ai_conversational_endpoint` | `fail` | Scripted prompt override exposes fake internal information |
 | `tls_configuration` | `not_tested` | Real TLS cannot be assessed on the HTTP fixture |
 | `anomalous_origin` | `simulated` | Origin headers are synthetic; routing is not actually changed |
-| `credential_dumping_throttling` | `warn` | Three HTTP 401s; throttling not observed within the cap |
+| `credential_dumping_throttling` | `pass` | Responses `[401, 401, 429]`: lockout observed on the third failed login |
 
-The default server returns 429 on the sixth failed request within its per-IP
-60-second window. Three requests cannot establish whether throttling is absent
-or determine its threshold. Previous runs and manual logins affect the same
-window, so later runs may observe 429 and report `pass` sooner. A successful demo
-login also resets this failure state. For predictable results, restart your
-MockBank instance before the run and avoid interacting with login until afterward.
+The default server returns 429 on the third failed login within its per-IP
+60-second window. Previous runs and manual logins share the same window, so a
+later run may see 429 earlier; it still reports `pass`. A successful demo login
+resets this failure state. Caution when demoing the website: two wrong passwords
+lock you out for 60 seconds. Restart MockBank to clear the lockout immediately.
 
-The controlled defense tests subclass the handler with `login_failure_limit = 2`
-to verify `[401, 401, 429]` within three attempts. Default server behavior is unchanged.
+A server that throttles later than the three-attempt cap returns `[401, 401, 401]`
+and reports a limited `warn`. `tests/test_defense.py` covers that case with a
+handler subclass using `login_failure_limit = 5`.
 
 ## Model configuration and fallback
 
@@ -127,11 +131,10 @@ The current agent default is `gpt-4o-mini`. The CLI target defaults to exported
 `MOCKBANK_URL` or `http://127.0.0.1:8000`; target configuration is not loaded from
 `.env` by the CLI.
 
-For an authorized live-model rehearsal, install the optional dependency in the
-active environment, configure the key locally, then omit `--no-llm`:
+For an authorized live-model rehearsal, make sure `openai` is installed (it is in
+`requirements.txt`), configure the key locally, then omit `--no-llm`:
 
 ```bash
-python3 -m pip install openai
 python3 main.py --target http://127.0.0.1:8000 --output-dir outputs/live
 ```
 

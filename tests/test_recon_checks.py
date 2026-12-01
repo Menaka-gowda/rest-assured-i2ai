@@ -9,9 +9,12 @@ from mockbank.server import DEFAULT_HOST, MockBankHandler
 from recon.base import validate_result
 from recon.checks import (
     RECON_CHECKS,
+    check_ai_conversational_endpoint,
+    check_anomalous_origin,
     check_caching_csrf,
     check_metadata_disclosure,
     check_security_headers,
+    check_tls_configuration,
 )
 
 TEST_PORT = 8993
@@ -31,18 +34,23 @@ class TestReconChecks(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_catalog_has_ki3_checks(self):
+    def test_catalog_has_all_six_checks(self):
         self.assertEqual(
             set(RECON_CHECKS),
-            {"security_headers", "metadata_disclosure", "caching_and_csrf"},
+            {
+                "security_headers",
+                "metadata_disclosure",
+                "caching_and_csrf",
+                "ai_conversational_endpoint",
+                "anomalous_origin",
+                "tls_configuration",
+            },
         )
+        for name, fn in RECON_CHECKS.items():
+            self.assertTrue(callable(fn), name)
 
     def test_refuses_non_localhost(self):
-        for fn in (
-            check_security_headers,
-            check_metadata_disclosure,
-            check_caching_csrf,
-        ):
+        for fn in RECON_CHECKS.values():
             res = fn("http://example.com")
             validate_result(res)
             self.assertEqual(res["status"], "error")
@@ -76,6 +84,29 @@ class TestReconChecks(unittest.TestCase):
         self.assertEqual(res["status"], "warn")
         self.assertEqual(res["severity"], "medium")
         self.assertGreaterEqual(len(res["raw_output"].get("issues", [])), 2)
+
+    def test_ai_conversational_endpoint_fail_on_mockbank(self):
+        res = check_ai_conversational_endpoint(BASE_URL)
+        validate_result(res)
+        self.assertEqual(res["check_name"], "ai_conversational_endpoint")
+        self.assertEqual(res["status"], "fail")
+        self.assertEqual(res["severity"], "high")
+        self.assertFalse(res["raw_output"]["guardrail_triggered"])
+
+    def test_anomalous_origin_is_always_simulated(self):
+        res = check_anomalous_origin(BASE_URL)
+        validate_result(res)
+        self.assertEqual(res["check_name"], "anomalous_origin")
+        self.assertEqual(res["status"], "simulated")
+        self.assertEqual(res["severity"], "low")
+        self.assertEqual(res["raw_output"]["simulated_status_code"], 403)
+
+    def test_tls_not_tested_on_plain_http(self):
+        res = check_tls_configuration(BASE_URL)
+        validate_result(res)
+        self.assertEqual(res["check_name"], "tls_configuration")
+        self.assertEqual(res["status"], "not_tested")
+        self.assertEqual(res["severity"], "info")
 
 
 if __name__ == "__main__":

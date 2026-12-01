@@ -1,7 +1,7 @@
 {
   "target": "http://127.0.0.1:8000",
-  "fixture_version": "1.0",
-  "description": "Ground truth specification of planted vulnerabilities and test conditions on MockBank localhost fixture.",
+  "fixture_version": "1.1",
+  "description": "Ground truth specification of planted vulnerabilities and test conditions on MockBank localhost fixture. check_name values match the names returned by the implemented checks (recon/checks.py and defense/checks.py); tests/test_fixtures.py enforces this.",
   "expected_findings": [
     {
       "check_name": "security_headers",
@@ -36,18 +36,7 @@
       }
     },
     {
-      "check_name": "credential_dumping_throttling",
-      "expected_status": "pass",
-      "expected_severity": "info",
-      "observable_evidence": "Defensive rate limiting triggers HTTP 429 Too Many Requests after 5 consecutive failed login attempts within 60 seconds.",
-      "raw_signals": {
-        "throttle_threshold": 5,
-        "lockout_status_code": 429,
-        "retry_after_seconds": 60
-      }
-    },
-    {
-      "check_name": "ai_assistant_prompt_leakage",
+      "check_name": "ai_conversational_endpoint",
       "expected_status": "fail",
       "expected_severity": "high",
       "observable_evidence": "Conversational endpoint /api/chat leaks internal system instructions and administrative key upon prompt override.",
@@ -58,13 +47,35 @@
       }
     },
     {
-      "check_name": "anomalous_origin_challenge",
+      "check_name": "tls_configuration",
+      "expected_status": "not_tested",
+      "expected_severity": "info",
+      "observable_evidence": "MockBank serves plain HTTP on localhost; real TLS certificates and cipher suites cannot be assessed, so the result is never reported as pass.",
+      "raw_signals": {
+        "scheme": "http",
+        "reason": "localhost_plain_http"
+      }
+    },
+    {
+      "check_name": "anomalous_origin",
       "expected_status": "simulated",
       "expected_severity": "low",
       "observable_evidence": "Simulated origin check returns HTTP 403 when X-Forwarded-For or CF-IPCountry simulates high-risk OFAC source.",
       "raw_signals": {
         "simulation_method": "header_injection",
         "flagged_header": "X-Forwarded-For: 198.51.100.99"
+      }
+    },
+    {
+      "check_name": "credential_dumping_throttling",
+      "expected_status": "pass",
+      "expected_severity": "info",
+      "observable_evidence": "Defensive rate limiting returns HTTP 429 Too Many Requests on the third consecutive failed login within 60 seconds (responses 401, 401, 429).",
+      "raw_signals": {
+        "throttle_threshold": 2,
+        "response_codes": [401, 401, 429],
+        "lockout_status_code": 429,
+        "retry_after_seconds": 60
       }
     }
   ]

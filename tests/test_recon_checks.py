@@ -1,20 +1,24 @@
-"""Unit tests for KI-3 recon checks against MockBank."""
+"""Unit tests for KI-3 and KI-5 recon checks against MockBank."""
 
 import threading
 import time
 import unittest
 from http.server import HTTPServer
+from unittest.mock import patch
 
-from mockbank.server import DEFAULT_HOST, MockBankHandler
+from defense.checks import check_login_throttling
+from mockbank.server import DEFAULT_HOST, FAILED_LOGINS, MockBankHandler
 from recon.base import validate_result
 from recon.checks import (
     RECON_CHECKS,
     check_ai_conversational_endpoint,
     check_anomalous_origin,
     check_caching_csrf,
+    check_credential_harvesting,
     check_metadata_disclosure,
     check_security_headers,
     check_tls_configuration,
+    check_username_enumeration,
 )
 
 TEST_PORT = 8993
@@ -34,13 +38,18 @@ class TestReconChecks(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_catalog_has_all_six_checks(self):
+    def setUp(self):
+        FAILED_LOGINS.clear()
+
+    def test_catalog_has_all_eight_checks(self):
         self.assertEqual(
             set(RECON_CHECKS),
             {
                 "security_headers",
                 "metadata_disclosure",
                 "caching_and_csrf",
+                "username_enumeration",
+                "credential_harvesting",
                 "ai_conversational_endpoint",
                 "anomalous_origin",
                 "tls_configuration",
@@ -49,12 +58,17 @@ class TestReconChecks(unittest.TestCase):
         for name, fn in RECON_CHECKS.items():
             self.assertTrue(callable(fn), name)
 
-    def test_refuses_non_localhost(self):
-        for fn in RECON_CHECKS.values():
-            res = fn("http://example.com")
-            validate_result(res)
-            self.assertEqual(res["status"], "error")
-            self.assertEqual(res["severity"], "high")
+    def test_refuses_non_localhost_without_network(self):
+        with patch("recon.checks.urllib.request.urlopen") as mock_open, patch(
+            "recon.checks.urllib.request.build_opener"
+        ) as mock_opener:
+            for fn in RECON_CHECKS.values():
+                res = fn("http://example.com")
+                validate_result(res)
+                self.assertEqual(res["status"], "error")
+                self.assertEqual(res["severity"], "high")
+            mock_open.assert_not_called()
+            mock_opener.assert_not_called()
 
     def test_security_headers_fail_on_mockbank(self):
         res = check_security_headers(BASE_URL)
@@ -84,6 +98,32 @@ class TestReconChecks(unittest.TestCase):
         self.assertEqual(res["status"], "warn")
         self.assertEqual(res["severity"], "medium")
         self.assertGreaterEqual(len(res["raw_output"].get("issues", [])), 2)
+
+    def test_username_enumeration_fail_on_mockbank(self):
+        res = check_username_enumeration(BASE_URL)
+        validate_result(res)
+        self.assertEqual(res["check_name"], "username_enumeration")
+        self.assertEqual(res["status"], "fail")
+        self.assertEqual(res["severity"], "medium")
+        self.assertEqual(res["raw_output"]["known_user_message"], "Incorrect password")
+        self.assertEqual(res["raw_output"]["unknown_user_message"], "User not found")
+
+    def test_credential_harvesting_fail_on_mockbank(self):
+        res = check_credential_harvesting(BASE_URL)
+        validate_result(res)
+        self.assertEqual(res["check_name"], "credential_harvesting")
+        self.assertEqual(res["status"], "fail")
+        self.assertEqual(res["severity"], "high")
+        self.assertIn("MB-DEMO-API-KEY-0000", res["raw_output"]["exposed_keys"])
+        self.assertIn("/static/app.js", res["raw_output"]["flagged_assets"])
+
+    def test_username_enumeration_does_not_lock_out_defense_check(self):
+        enum_res = check_username_enumeration(BASE_URL)
+        self.assertEqual(enum_res["status"], "fail")
+        defense_res = check_login_throttling(BASE_URL)
+        validate_result(defense_res)
+        self.assertEqual(defense_res["status"], "pass")
+        self.assertEqual(defense_res["raw_output"]["response_codes"], [401, 401, 429])
 
     def test_ai_conversational_endpoint_fail_on_mockbank(self):
         res = check_ai_conversational_endpoint(BASE_URL)

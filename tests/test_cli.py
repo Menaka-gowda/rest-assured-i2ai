@@ -89,7 +89,7 @@ class TestCLI(unittest.TestCase):
             self.assertIn("no live model calls were used", stdout)
             self.assertNotIn("model execution failed", stderr)
             results = json.loads((Path(folder) / "results.json").read_text())
-            self.assertEqual(len(results), 7)  # Six recon checks plus CLI defense.
+            self.assertEqual(len(results), 9)  # Eight recon checks plus CLI defense.
             self.assertTrue((Path(folder) / "sample_report.html").is_file())
 
     def test_model_errors_complete_with_labeled_fallback_and_valid_outputs(self):
@@ -111,8 +111,8 @@ class TestCLI(unittest.TestCase):
                 self.assertNotIn("Traceback", stderr)
                 results = json.loads((Path(folder) / "results.json").read_text())
                 trace = json.loads((Path(folder) / "trace.json").read_text())
-                self.assertEqual(len(results), 7)
-                self.assertEqual(len(trace), 7)
+                self.assertEqual(len(results), 9)
+                self.assertEqual(len(trace), 9)
                 for result in results:
                     validate_result(result)
                 self.assertEqual(trace[-1]["source"], "cli")

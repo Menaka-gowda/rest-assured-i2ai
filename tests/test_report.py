@@ -49,10 +49,10 @@ class TestReportGenerator(unittest.TestCase):
 
     def test_dynamic_observation_inference_uses_actual_results(self):
         custom = [
-            make_result("defense_throttling", "http://127.0.0.1:8000", "pass", "info", "429 triggered at attempt 6.")
+            make_result("defense_throttling", "http://127.0.0.1:8000", "pass", "info", "429 triggered at attempt 3.")
         ]
         md = generate_markdown_report("http://127.0.0.1:8000", custom)
-        self.assertIn("429 triggered at attempt 6.", md)
+        self.assertIn("429 triggered at attempt 3.", md)
         self.assertNotIn("Apache/2.4.41", md)
 
     def test_save_reports(self):

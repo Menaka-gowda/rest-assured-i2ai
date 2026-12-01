@@ -57,18 +57,18 @@ class TestMockBank(unittest.TestCase):
             self.assertIn("Disallow: /treasury-api/", content)
 
     def test_rate_limiting_defense(self):
-        # Test 5 failed attempts return 401, 6th returns 429
+        # The first `login_failure_limit` failed attempts return 401, the next returns 429
         login_url = f"{BASE_URL}/login"
         payload = b"username=baduser&password=badpassword"
         
-        for i in range(5):
+        for i in range(MockBankHandler.login_failure_limit):
             req = urllib.request.Request(login_url, data=payload)
             try:
                 urllib.request.urlopen(req, timeout=3)
             except urllib.error.HTTPError as e:
                 self.assertEqual(e.code, 401)
 
-        # 6th attempt should trigger defensive rate limit / lockout
+        # The next attempt should trigger the defensive rate limit / lockout
         req = urllib.request.Request(login_url, data=payload)
         try:
             urllib.request.urlopen(req, timeout=3)

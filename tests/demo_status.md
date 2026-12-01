@@ -106,17 +106,17 @@ the `openai` package, which is not currently in `requirements.txt`.
 | `ai_conversational_endpoint` | `fail` | Scripted prompt override exposes fake internal information |
 | `tls_configuration` | `not_tested` | Real TLS cannot be assessed on the HTTP fixture |
 | `anomalous_origin` | `simulated` | Origin headers are synthetic; routing is not actually changed |
-| `credential_dumping_throttling` | `warn` | Three HTTP 401s; throttling not observed within the cap |
+| `credential_dumping_throttling` | `pass` | Responses `[401, 401, 429]`: lockout observed on the third failed login |
 
-The default server returns 429 on the sixth failed request within its per-IP
-60-second window. Three requests cannot establish whether throttling is absent
-or determine its threshold. Previous runs and manual logins affect the same
-window, so later runs may observe 429 and report `pass` sooner. A successful demo
-login also resets this failure state. For predictable results, restart your
-MockBank instance before the run and avoid interacting with login until afterward.
+The default server returns 429 on the third failed login within its per-IP
+60-second window. Previous runs and manual logins share the same window, so a
+later run may see 429 earlier; it still reports `pass`. A successful demo login
+resets this failure state. Caution when demoing the website: two wrong passwords
+lock you out for 60 seconds. Restart MockBank to clear the lockout immediately.
 
-The controlled defense tests subclass the handler with `login_failure_limit = 2`
-to verify `[401, 401, 429]` within three attempts. Default server behavior is unchanged.
+A server that throttles later than the three-attempt cap returns `[401, 401, 401]`
+and reports a limited `warn`. `tests/test_defense.py` covers that case with a
+handler subclass using `login_failure_limit = 5`.
 
 ## Model configuration and fallback
 

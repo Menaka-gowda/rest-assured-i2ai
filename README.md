@@ -75,8 +75,9 @@ API calls. The full demo guide and expected results are in
 [tests/demo_status.md](tests/demo_status.md).
 
 The defense check sends at most three fixed synthetic failed logins. Fresh
-MockBank normally returns three HTTP 401 responses, reported as a limited warning:
-its default throttling threshold is beyond the check's cap. See `defense/README.md`.
+MockBank returns `401, 401, 429` (it locks out on the third failed login), which
+the check reports as `pass`. Only a server that throttles later than the
+three-attempt cap yields a limited `warn`. See `defense/README.md`.
 
 The updated agent supports LLM tool calling when model credentials are configured,
 and a deterministic mode otherwise. The CLI prints the actual mode returned by

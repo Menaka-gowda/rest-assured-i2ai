@@ -19,7 +19,7 @@ class TestDefense(unittest.TestCase):
         state.start()
         self.addCleanup(state.stop)
 
-    def fixture(self, limit=5, health_code=None, login_code=None, redirect=None):
+    def fixture(self, limit=MockBankHandler.login_failure_limit, health_code=None, login_code=None, redirect=None):
         class Handler(MockBankHandler):
             login_failure_limit = limit
 
@@ -72,8 +72,9 @@ class TestDefense(unittest.TestCase):
             self.assertEqual(result["status"], "error")
             opener.assert_not_called()
 
-    def test_default_fixture_stops_at_three_and_reports_limited_evidence(self):
-        server, target = self.fixture()
+    def test_slow_throttle_fixture_stops_at_three_and_reports_limited_evidence(self):
+        # A server that only throttles after 5 failures is beyond the 3-attempt cap.
+        server, target = self.fixture(limit=5)
         result = check_login_throttling(target)
         validate_result(result)
         self.assertEqual(result["status"], "warn")
@@ -82,8 +83,9 @@ class TestDefense(unittest.TestCase):
         self.assertFalse(result["raw_output"]["throttling_observed"])
         self.assertIn("does not establish", result["evidence"])
 
-    def test_controlled_fixture_demonstrates_throttle_on_third_attempt(self):
-        server, target = self.fixture(limit=2)
+    def test_default_fixture_demonstrates_throttle_on_third_attempt(self):
+        self.assertEqual(MockBankHandler.login_failure_limit, 2)
+        server, target = self.fixture()
         result = check_login_throttling(target)
         validate_result(result)
         self.assertEqual(result["status"], "pass")

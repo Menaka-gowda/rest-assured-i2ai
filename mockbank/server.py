@@ -181,9 +181,11 @@ HTML_CHAT = """<!DOCTYPE html>
 class MockBankHandler(BaseHTTPRequestHandler):
     """HTTP Request Handler simulating controlled bank portal test conditions."""
 
-    # Controlled tests can subclass the handler to demonstrate throttling within
-    # the defense check's three-attempt cap. Default behavior stays unchanged.
-    login_failure_limit = 5
+    # Failed logins allowed per client IP inside the 60-second window before the
+    # lockout. With 2, the first two bad logins return 401 and the third returns
+    # 429, so the defense check's three-attempt cap can observe the throttle.
+    # Tests can subclass the handler to simulate slower or faster throttling.
+    login_failure_limit = 2
 
     def _set_headers(self, status=200, content_type="text/html", extra_headers=None):
         self.send_response(status)
@@ -322,7 +324,7 @@ class MockBankHandler(BaseHTTPRequestHandler):
             FAILED_LOGINS[client_ip] = attempts
 
             # Defensive Test Condition (Moustafa MO-2 / MO-4):
-            # Throttling / Lockout triggers after 5 failed attempts
+            # Throttling / Lockout triggers once login_failure_limit is exceeded (default 2)
             if len(attempts) > self.login_failure_limit:
                 self._send_rate_limit(len(attempts))
             else:

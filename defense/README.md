@@ -35,18 +35,17 @@ response codes, and whether throttling was observed. It does not store passwords
 
 ## Threshold limitation and controlled verification
 
-Default MockBank allows five failed requests before returning 429 on the sixth.
-A fresh run therefore produces `[401, 401, 401]` and a limited `warn`, not a
-claim that rate limiting is broken. Previous requests share a per-IP 60-second
-window, so repeated runs may observe 429 sooner. The check does not reset the
-server or establish a precise threshold.
+Default MockBank (`MockBankHandler.login_failure_limit = 2`) returns 401 for the
+first two failed logins and 429 on the third. A fresh run therefore produces
+`[401, 401, 429]` and `pass`, matching `mockbank/fixtures/expected_findings.json`.
+Previous requests share a per-IP 60-second window, so a repeated run may see 429
+on an earlier attempt and stop sooner; it still reports `pass`. The check does not
+reset the server or establish a precise threshold.
 
-For repeatable pass-path verification, `tests/test_defense.py` subclasses
-`MockBankHandler` with `login_failure_limit = 2`. This controlled fixture responds
-`[401, 401, 429]`, demonstrating detection within three attempts. The default
-server configuration remains unchanged. The fixture specification's `pass`
-describes the six-request behavior; it is not the expected fresh three-request
-check outcome.
+A server that only throttles after more failures than the three-attempt cap
+returns `[401, 401, 401]`. The check reports a limited `warn` for that case, not a
+claim that rate limiting is absent. `tests/test_defense.py` covers this with a
+`MockBankHandler` subclass using `login_failure_limit = 5`.
 
 ```bash
 python -m unittest discover -s tests -p 'test_defense.py' -v

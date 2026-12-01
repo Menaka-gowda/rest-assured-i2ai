@@ -71,8 +71,9 @@ class TestCLI(unittest.TestCase):
                 self.assertEqual(result["target"], self.target)
             self.assertTrue(any(result["status"] == "fail" for result in results))
             defense = next(r for r in results if r["check_name"] == "credential_dumping_throttling")
-            self.assertEqual(defense["status"], "warn")
+            self.assertEqual(defense["status"], "pass")
             self.assertEqual(defense["raw_output"]["attempts_sent"], 3)
+            self.assertEqual(defense["raw_output"]["response_codes"], [401, 401, 429])
             self.assertEqual(trace[-1]["source"], "cli")
             for filename in ("sample_report.md", "sample_report.html"):
                 self.assertTrue((Path(folder) / filename).is_file())

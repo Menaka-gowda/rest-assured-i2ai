@@ -12,12 +12,14 @@ from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import threading
 import urllib.error
 import urllib.request
 from urllib.parse import urljoin
 
 from agent.agent import ReconAgent
 from defense.checks import check_login_throttling
+from mockbank.server import MockBankHandler, _load_chat_api_key
 from recon.base import ALLOWED_STATUS, is_local_target, validate_result
 from report.generator import generate_html_report, generate_markdown_report
 
@@ -90,8 +92,8 @@ def _build_ui_html(default_target: str) -> str:
                 <div class="sub">Localhost-only autonomous red-team reconnaissance, bounded defense testing & report generator</div>
             </div>
             <div class="links" id="targetLinks">
-                <a id="portalLink" href="{escaped_target}/" target="_blank" rel="noopener">MockBank Portal ↗</a>
-                <a id="chatLink" href="{escaped_target}/chat" target="_blank" rel="noopener">TreasuryBot Chat ↗</a>
+                <a id="portalLink" href="/mockbank/" target="_blank" rel="noopener">MockBank Portal ↗</a>
+                <a id="chatLink" href="/mockbank/chat" target="_blank" rel="noopener">TreasuryBot Chat ↗</a>
             </div>
         </div>
 
@@ -153,9 +155,9 @@ def _build_ui_html(default_target: str) -> str:
 
     <script>
         function updateTargetLinks() {{
-            const base = document.getElementById('targetInput').value.trim().replace(/\\/+$/, '');
-            document.getElementById('portalLink').href = base + '/';
-            document.getElementById('chatLink').href = base + '/chat';
+            const base = encodeURIComponent(document.getElementById('targetInput').value.trim());
+            document.getElementById('portalLink').href = '/mockbank/?target=' + base;
+            document.getElementById('chatLink').href = '/mockbank/chat?target=' + base;
         }}
 
         document.getElementById('targetInput').addEventListener('input', updateTargetLinks);
@@ -323,8 +325,19 @@ def execute_local_audit(target_url: str, no_llm: bool = False) -> dict:
     }
 
 
+def _rewrite_mockbank_html(html: str) -> str:
+    """Rewrite MockBank root paths so browser forms and links work under /mockbank/ proxy."""
+    return (
+        html.replace('action="/login"', 'action="/mockbank/login"')
+        .replace('href="/chat"', 'href="/mockbank/chat"')
+        .replace('href="/"', 'href="/mockbank/"')
+        .replace('src="/static/app.js"', 'src="/mockbank/static/app.js"')
+        .replace("fetch('/api/chat'", "fetch('/mockbank/api/chat'")
+    )
+
+
 class ControlPanelHandler(BaseHTTPRequestHandler):
-    """HTTP handler serving the localhost interactive Assurance Control Panel."""
+    """HTTP handler serving the interactive Assurance Control Panel and /mockbank/ proxy."""
 
     default_target = DEFAULT_TARGET_URL
 
@@ -335,6 +348,42 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _proxy_mockbank(self, method: str, subpath: str, target_url: str, body: bytes | None = None, content_type: str | None = None):
+        """Safely proxy UI browser requests to an authorized localhost MockBank target."""
+        if not is_local_target(target_url):
+            self._send_json(400, {"error": "Proxy target must be on localhost or 127.0.0.1."})
+            return
+        headers = {"User-Agent": "AI-Recon-UI-Proxy/1.0"}
+        if content_type:
+            headers["Content-Type"] = content_type
+        req = urllib.request.Request(
+            urljoin(target_url, subpath),
+            data=body if method == "POST" else None,
+            headers=headers,
+            method=method,
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(req, timeout=15) as resp:
+                status = resp.status
+                ctype = resp.headers.get("Content-Type", "text/html; charset=utf-8")
+                raw = resp.read()
+        except urllib.error.HTTPError as err:
+            status = err.code
+            ctype = err.headers.get("Content-Type", "application/json")
+            raw = err.read()
+        except Exception as exc:
+            self._send_json(502, {"error": f"Could not reach MockBank at {target_url}: {exc}"})
+            return
+
+        if "text/html" in ctype.lower():
+            raw = _rewrite_mockbank_html(raw.decode("utf-8", errors="replace")).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def do_GET(self):
         from urllib.parse import parse_qs, urlparse
@@ -347,6 +396,13 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             self.wfile.write(html)
+            return
+
+        if parsed.path == "/mockbank" or parsed.path.startswith("/mockbank/"):
+            params = parse_qs(parsed.query)
+            target = params.get("target", [self.default_target])[0].strip()
+            subpath = parsed.path[len("/mockbank"):] or "/"
+            self._proxy_mockbank("GET", subpath, target)
             return
 
         if parsed.path == "/api/health":
@@ -368,13 +424,31 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self.path != "/api/run":
+        from urllib.parse import parse_qs, urlparse
+
+        parsed = urlparse(self.path)
+        length = int(self.headers.get("Content-Length", 0))
+        raw_bytes = self.rfile.read(length) if length > 0 else b""
+
+        if parsed.path.startswith("/mockbank/"):
+            params = parse_qs(parsed.query)
+            target = params.get("target", [self.default_target])[0].strip()
+            subpath = parsed.path[len("/mockbank"):]
+            self._proxy_mockbank(
+                "POST",
+                subpath,
+                target,
+                body=raw_bytes,
+                content_type=self.headers.get("Content-Type", "application/x-www-form-urlencoded"),
+            )
+            return
+
+        if parsed.path != "/api/run":
             self.send_response(404)
             self.end_headers()
             return
 
-        length = int(self.headers.get("Content-Length", 0))
-        raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+        raw = raw_bytes.decode("utf-8") if raw_bytes else "{}"
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError:
@@ -414,12 +488,40 @@ def run_ui_server(host: str = DEFAULT_UI_HOST, port: int = DEFAULT_UI_PORT, targ
         server.server_close()
 
 
+def run_cloud_bundle(port: int | None = None):
+    """Run internal localhost MockBank + public-facing Control Panel in one cloud container."""
+    ui_port = int(port or os.environ.get("PORT", DEFAULT_UI_PORT))
+    MockBankHandler.enable_live_llm = os.environ.get("MOCKBANK_NO_LLM") != "1"
+    mockbank = ThreadingHTTPServer(("127.0.0.1", 8000), MockBankHandler)
+    mb_thread = threading.Thread(target=mockbank.serve_forever, daemon=True)
+    mb_thread.start()
+    internal_target = f"http://127.0.0.1:{mockbank.server_port}"
+
+    ControlPanelHandler.default_target = internal_target
+    ui_server = ThreadingHTTPServer(("0.0.0.0", ui_port), ControlPanelHandler)
+    has_key = bool(_load_chat_api_key())
+    print(f"[*] Cloud Assurance Console listening on 0.0.0.0:{ui_port}")
+    print(f"[*] Internal MockBank bound strictly to {internal_target} (LLM active: {has_key})")
+    try:
+        ui_server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ui_server.server_close()
+        mockbank.shutdown()
+        mockbank.server_close()
+
+
 def _cli():
-    parser = argparse.ArgumentParser(description="Start the local AI Recon Aggregator Web UI.")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("UI_PORT", DEFAULT_UI_PORT)))
+    parser = argparse.ArgumentParser(description="Start the AI Recon Aggregator Web UI.")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", os.environ.get("UI_PORT", DEFAULT_UI_PORT))))
     parser.add_argument("--target", default=os.environ.get("MOCKBANK_URL", DEFAULT_TARGET_URL))
+    parser.add_argument("--cloud", action="store_true", help="Bind public UI on 0.0.0.0:$PORT with internal localhost MockBank.")
     args = parser.parse_args()
-    run_ui_server(DEFAULT_UI_HOST, args.port, args.target)
+    if args.cloud:
+        run_cloud_bundle(args.port)
+    else:
+        run_ui_server(DEFAULT_UI_HOST, args.port, args.target)
 
 
 if __name__ == "__main__":

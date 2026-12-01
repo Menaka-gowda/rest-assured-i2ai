@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: rest-assured-i2ai
+    env: docker
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: LLM_API_KEY
+        sync: false

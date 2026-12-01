@@ -1,17 +1,16 @@
 # ui/
 
-Interactive localhost web control panel for demonstrating the full 9-check AI Recon Aggregator pipeline without external dependencies.
+Interactive web control panel for demonstrating the full 9-check AI Recon Aggregator pipeline, MockBank login/dashboard, and TreasuryBot chat from a single URL.
 
-## Quick Start
+## Cloud / Container Deployment (Zero Local Setup)
 
-1. Start MockBank in Terminal 1:
-   ```bash
-   python3 -m mockbank.server
-   ```
-2. Start the Interactive Control Panel in Terminal 2:
-   ```bash
-   python3 -m ui
-   ```
-3. Open `http://127.0.0.1:8500/` in your browser to run the 9-check audit, inspect the step-by-step `Thought -> Action -> Observation` agent trace, view the generated Executive HTML Report, or jump to MockBank's login portal and TreasuryBot chat.
+Use the root `Dockerfile` and `render.yaml` (`python3 -m ui --cloud`) on Render, Railway, Hugging Face Spaces, or Google Cloud Run:
+- Inside the container, MockBank runs internally on `127.0.0.1:8000` (preserving strict `is_local_target()` safety).
+- The UI server listens publicly on `0.0.0.0:$PORT`, proxying `/mockbank/` and `/mockbank/chat` while executing the 9-check pipeline against internal MockBank.
+- Set `LLM_API_KEY` (optional) in your cloud host's Secrets/Environment panel to enable live `gpt-4o-mini` mode for both `ReconAgent` and `TreasuryBot`.
 
-*(Pass `--target http://127.0.0.1:8001 --port 8500` if port `8000` is occupied on your machine.)*
+## Local Quick Start
+
+1. Start MockBank in Terminal 1: `python3 -m mockbank.server`
+2. Start UI in Terminal 2: `python3 -m ui`
+3. Open `http://127.0.0.1:8500/`

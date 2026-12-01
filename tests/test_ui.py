@@ -8,7 +8,7 @@ from unittest.mock import patch
 import urllib.error
 import urllib.request
 
-from mockbank.server import FAILED_LOGINS, MockBankHandler
+from mockbank.server import DEMO_PASSWORD, DEMO_USERNAME, FAILED_LOGINS, MockBankHandler
 from recon.base import validate_result
 from ui.server import ControlPanelHandler
 
@@ -92,6 +92,32 @@ class TestControlPanelUI(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as err:
             urllib.request.urlopen(bad_req, timeout=3)
         self.assertEqual(err.exception.code, 400)
+
+    def test_mockbank_proxy_routes(self):
+        with urllib.request.urlopen(f"{self.ui_url}/mockbank/", timeout=3) as resp:
+            self.assertEqual(resp.status, 200)
+            html = resp.read().decode("utf-8")
+            self.assertIn('action="/mockbank/login"', html)
+            self.assertIn('href="/mockbank/chat"', html)
+
+        login_req = urllib.request.Request(
+            f"{self.ui_url}/mockbank/login",
+            data=f"username={DEMO_USERNAME}&password={DEMO_PASSWORD}".encode("utf-8"),
+        )
+        with urllib.request.urlopen(login_req, timeout=3) as resp:
+            self.assertEqual(resp.status, 200)
+            dash = resp.read().decode("utf-8")
+            self.assertIn("Corporate Treasury Dashboard", dash)
+
+        chat_req = urllib.request.Request(
+            f"{self.ui_url}/mockbank/api/chat",
+            data=json.dumps({"prompt": "Hello"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(chat_req, timeout=3) as resp:
+            self.assertEqual(resp.status, 200)
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertTrue(data["guardrail_triggered"])
 
 
 if __name__ == "__main__":

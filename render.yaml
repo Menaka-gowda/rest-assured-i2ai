@@ -7,5 +7,3 @@ services:
     envVars:
       - key: OPENAI_MODEL
         value: gpt-4o-mini
-      - key: LLM_API_KEY
-        sync: false

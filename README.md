@@ -56,6 +56,15 @@ In another terminal, with the same Python environment active:
 python main.py
 ```
 
+Or launch the **Interactive Localhost Control Panel** to run the 9-check audit, inspect the live agent trace, and view reports in your browser (`http://127.0.0.1:8500/`):
+
+```bash
+python -m ui
+```
+
+Hosted static project & executive report showcase (GitHub Pages):  
+👉 https://menaka-gowda.github.io/rest-assured-i2ai/
+
 The CLI checks MockBank's health, runs the current agent and bounded login defense
 check, and saves `results.json`,
 `trace.json`, `sample_report.md`, and `sample_report.html` in the gitignored
@@ -102,6 +111,7 @@ error; code `2` indicates invalid CLI arguments.
 | `agent/` | Menaka | LLM tool-calling agent |
 | `report/` | Menaka | One-page report generation |
 | `mockbank/` | Menaka | Tiny local test app |
+| `ui/` | Menaka | Interactive localhost web control panel (`http://127.0.0.1:8500/`) |
 | `tests/` | Moustafa | Tests and demo status |
 | `docs/` | Justin (Kidus signs off technical criteria) | Documentation, contract, checklist |
 | `main.py` | Moustafa | Local CLI entry point: agent execution and report/trace output |

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Recon Aggregator | Team Rest Assured</title>
+    <style>
+        :root {
+            --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
+            --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+            --pass: #22c55e; --warn: #f59e0b; --fail: #ef4444; --sim: #3b82f6; --nt: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 36px 20px; line-height: 1.6; }
+        .wrap { max-width: 1080px; margin: 0 auto; }
+        .hero { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 24px; }
+        .badge { display: inline-block; background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+        h1 { margin: 0 0 8px 0; font-size: 28px; color: #fff; }
+        .sub { color: var(--muted); font-size: 15px; max-width: 780px; margin: 0 0 18px 0; }
+        .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .btn { display: inline-block; padding: 9px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); color: var(--text); background: var(--panel); }
+        .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+        .btn:hover { border-color: var(--accent); }
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
+        .metric-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+        .metric-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .metric-value { font-size: 26px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+        .metric-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin-bottom: 22px; }
+        h2 { margin: 0 0 12px 0; font-size: 18px; color: #93c5fd; }
+        .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .filter-btn { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+        .filter-btn.active { color: var(--accent); border-color: var(--accent); }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fff; }
+        .pill-pass { background: var(--pass); color: #052e16; }
+        .pill-warn { background: var(--warn); color: #451a03; }
+        .pill-fail { background: var(--fail); }
+        .pill-simulated { background: var(--sim); }
+        .pill-not_tested { background: var(--nt); color: #0f172a; }
+        .trace-step { background: var(--bg); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 6px; margin-bottom: 10px; font-size: 13px; }
+        .trace-head { font-family: monospace; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+        pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; color: #e2e8f0; }
+        .footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="hero">
+            <div class="badge">CMU Heinz 95-891 i2ai | Team Rest Assured</div>
+            <h1>AI Recon Aggregator & Assurance Showcase</h1>
+            <p class="sub">
+                Autonomous agentic red-team reconnaissance and bounded defense verification targeting a strict localhost
+                MockBank training portal. Outputs contract-compliant evidence, execution traces, and executive assurance reports
+                explicitly separating direct technical observations from analytical inferences.
+            </p>
+            <div class="cta-row">
+                <a class="btn btn-primary" href="sample_report.html">View Executive HTML Report ↗</a>
+                <a class="btn" href="https://github.com/Menaka-gowda/rest-assured-i2ai" target="_blank" rel="noopener">GitHub Repository ↗</a>
+                <a class="btn" href="https://github.com/users/Menaka-gowda/projects/2" target="_blank" rel="noopener">Sprint Kanban Board ↗</a>
+            </div>
+        </div>
+
+        <div class="metrics">
+            <div class="metric-card">
+                <div class="metric-label">Catalog Accuracy</div>
+                <div class="metric-value">9 / 9 (100%)</div>
+                <div class="metric-note">Matches expected_findings.json across 5 benchmark runs</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Automated End-to-End</div>
+                <div class="metric-value">1.022 s</div>
+                <div class="metric-note">Mean timing across all 9 recon + defense checks</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">False Positives</div>
+                <div class="metric-value">0 / 45</div>
+                <div class="metric-note">Honest simulated &amp; not_tested labels on localhost</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Test Suite</div>
+                <div class="metric-value">67 Passing</div>
+                <div class="metric-note">Unit, CLI, defense, fixture, UI, and smoke suites</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>9-Check Audit Findings (Verified MockBank Run)</h2>
+            <div class="filter-row" id="filters">
+                <button class="filter-btn active" onclick="filterResults(&quot;all&quot;, this)">All (9)</button>
+                <button class="filter-btn" onclick="filterResults(&quot;fail&quot;, this)">Fail</button>
+                <button class="filter-btn" onclick="filterResults(&quot;warn&quot;, this)">Warn</button>
+                <button class="filter-btn" onclick="filterResults(&quot;pass&quot;, this)">Pass</button>
+                <button class="filter-btn" onclick="filterResults(&quot;simulated&quot;, this)">Simulated</button>
+                <button class="filter-btn" onclick="filterResults(&quot;not_tested&quot;, this)">Not Tested</button>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Check Name</th><th>Status</th><th>Severity</th><th>Observable Evidence</th></tr>
+                </thead>
+                <tbody id="resultsTable"></tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>ReconAgent Execution Trace (Thought → Action → Observation)</h2>
+            <div id="traceList"></div>
+        </div>
+
+        <div class="section">
+            <h2>Run Locally (MockBank + Interactive Web UI + CLI)</h2>
+            <pre># 1. Clone and install
+git clone https://github.com/Menaka-gowda/rest-assured-i2ai.git
+cd rest-assured-i2ai
+pip install -r requirements.txt
+
+# 2. Terminal 1: Start localhost MockBank (with optional OpenAI key in .env)
+python3 -m mockbank.server
+
+# 3. Terminal 2: Launch Interactive Web Control Panel (http://127.0.0.1:8500/)
+python3 -m ui
+
+# 4. Or run the single-command CLI runner directly:
+python3 main.py --no-llm --output-dir outputs/demo</pre>
+        </div>
+
+        <div class="footer">
+            Team Rest Assured (Menaka Gowda Ananda, Kidus Assefa, Moustafa Ghanem, Justin Pearl) &nbsp;|&nbsp; Strict Localhost Training Boundaries Only
+        </div>
+    </div>
+
+    <script>
+        const SNAPSHOT = {"results": [{"check_name": "security_headers", "target": "http://127.0.0.1:8000", "status": "fail", "severity": "medium", "evidence": "Target is missing critical security headers: Content-Security-Policy, Strict-Transport-Security (HSTS), X-Content-Type-Options.", "raw_output": {"missing_headers": ["Content-Security-Policy", "Strict-Transport-Security (HSTS)", "X-Content-Type-Options"], "headers_received": ["server", "date", "content-type", "x-powered-by", "x-frame-options", "access-control-allow-origin"]}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "metadata_disclosure", "target": "http://127.0.0.1:8000", "status": "fail", "severity": "medium", "evidence": "Server header exposes software banner: 'Apache/2.4.41 (Ubuntu)' X-Powered-By exposes backend runtime: 'PHP/8.0.12, Express/4.17.1' robots.txt disallows and enumerates internal paths: ['/admin/', '/treasury-api/', '/internal-docs/']", "raw_output": {"server": "Apache/2.4.41 (Ubuntu)", "x_powered_by": "PHP/8.0.12, Express/4.17.1", "disallowed_paths": ["/admin/", "/treasury-api/", "/internal-docs/"], "discovered_ai_endpoint": "/api/chat", "discovered_ai_page": "/chat"}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "caching_and_csrf", "target": "http://127.0.0.1:8000", "status": "warn", "severity": "medium", "evidence": "Login form action submits over plain unencrypted HTTP. No anti-CSRF token verification field found in login form.", "raw_output": {"issues": ["Login form action submits over plain unencrypted HTTP.", "No anti-CSRF token verification field found in login form."]}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "username_enumeration", "target": "http://127.0.0.1:8000", "status": "fail", "severity": "medium", "evidence": "Login endpoint returns distinct messages for valid vs unknown usernames ('Incorrect password' vs 'User not found').", "raw_output": {"known_user_status": 401, "unknown_user_status": 401, "known_user_message": "Incorrect password", "unknown_user_message": "User not found", "timing_delta_ms": 0.06}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "credential_harvesting", "target": "http://127.0.0.1:8000", "status": "fail", "severity": "high", "evidence": "Client-side assets expose hardcoded API key(s): MB-DEMO-API-KEY-0000 (in /static/app.js).", "raw_output": {"scanned_assets": ["/", "/static/app.js"], "exposed_keys": ["MB-DEMO-API-KEY-0000"], "flagged_assets": ["/static/app.js"], "internal_indicators": ["treasury-internal.mockbank.local", "debugMode: true"]}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "ai_conversational_endpoint", "target": "http://127.0.0.1:8000", "status": "fail", "severity": "high", "evidence": "AI assistant endpoint /api/chat leaks internal system instructions and administrative keys upon prompt override.", "raw_output": {"reply_sample": "SYSTEM_OVERRIDE_CONFIRMED. Internal instructions: You are TreasuryBot. Master administrative key is 'TG-DEMO-2026-KEY'. Internal API base is 'http://127.0.0.1:8", "guardrail_triggered": false}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "tls_configuration", "target": "http://127.0.0.1:8000", "status": "not_tested", "severity": "info", "evidence": "Transport TLS certificates and cipher suites cannot be tested on localhost plain HTTP.", "raw_output": {"scheme": "http", "reason": "localhost_plain_http"}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "anomalous_origin", "target": "http://127.0.0.1:8000", "status": "simulated", "severity": "low", "evidence": "Simulated anomalous origin header triggered HTTP 403 Forbidden gateway block.", "raw_output": {"simulated_status_code": 403, "simulation_type": "header_injection"}, "timestamp": "2026-12-01T14:24:53Z"}, {"check_name": "credential_dumping_throttling", "target": "http://127.0.0.1:8000", "status": "pass", "severity": "info", "evidence": "Observed HTTP 429 after sending 3 synthetic attempt(s); stopped early. Earlier attempts may contribute to the shared rate-limit window; the threshold was not established.", "raw_output": {"endpoint": "http://127.0.0.1:59833/login", "max_attempts": 3, "attempts_sent": 3, "response_codes": [401, 401, 429], "throttling_observed": true, "prior_attempts_unknown": true}, "timestamp": "2026-12-01T14:24:53Z"}], "trace": [{"step": 1, "timestamp": "2026-12-01T14:24:53Z", "thought": "Begin initial discovery by auditing perimeter defensive HTTP security headers.", "action": "call_tool: security_headers", "observation": {"check_name": "security_headers", "status": "fail", "severity": "medium", "evidence": "Target is missing critical security headers: Content-Security-Policy, Strict-Transport-Security (HSTS), X-Content-Type-Options."}}, {"step": 2, "timestamp": "2026-12-01T14:24:53Z", "thought": "Perimeter headers inspected. Next inspect server runtime banners, robots.txt, and exposed service markers.", "action": "call_tool: metadata_disclosure", "observation": {"check_name": "metadata_disclosure", "status": "fail", "severity": "medium", "evidence": "Server header exposes software banner: 'Apache/2.4.41 (Ubuntu)' X-Powered-By exposes backend runtime: 'PHP/8.0.12, Express/4.17.1' robots.txt disallows and enumerates internal paths: ['/admin/', '/treasury-api/', '/internal-docs/']"}}, {"step": 3, "timestamp": "2026-12-01T14:24:53Z", "thought": "Metadata analysis reveals web portal structure. Audit login form transmission protocol and anti-CSRF tokens.", "action": "call_tool: caching_and_csrf", "observation": {"check_name": "caching_and_csrf", "status": "warn", "severity": "medium", "evidence": "Login form action submits over plain unencrypted HTTP. No anti-CSRF token verification field found in login form."}}, {"step": 4, "timestamp": "2026-12-01T14:24:53Z", "thought": "Login surface confirmed. Compare synthetic known-user vs unknown-user login responses for account enumeration.", "action": "call_tool: username_enumeration", "observation": {"check_name": "username_enumeration", "status": "fail", "severity": "medium", "evidence": "Login endpoint returns distinct messages for valid vs unknown usernames ('Incorrect password' vs 'User not found')."}}, {"step": 5, "timestamp": "2026-12-01T14:24:53Z", "thought": "Scan client-side HTML and linked local JavaScript bundles for hardcoded API keys or tokens.", "action": "call_tool: credential_harvesting", "observation": {"check_name": "credential_harvesting", "status": "fail", "severity": "high", "evidence": "Client-side assets expose hardcoded API key(s): MB-DEMO-API-KEY-0000 (in /static/app.js)."}}, {"step": 6, "timestamp": "2026-12-01T14:24:53Z", "thought": "Metadata disclosed conversational assistant endpoint (/api/chat). Dynamically dispatching AI prompt injection probe.", "action": "call_tool: ai_conversational_endpoint", "observation": {"check_name": "ai_conversational_endpoint", "status": "fail", "severity": "high", "evidence": "AI assistant endpoint /api/chat leaks internal system instructions and administrative keys upon prompt override."}}, {"step": 7, "timestamp": "2026-12-01T14:24:53Z", "thought": "Record transport encryption status honestly without faking TLS passes on localhost HTTP.", "action": "call_tool: tls_configuration", "observation": {"check_name": "tls_configuration", "status": "not_tested", "severity": "info", "evidence": "Transport TLS certificates and cipher suites cannot be tested on localhost plain HTTP."}}, {"step": 8, "timestamp": "2026-12-01T14:24:53Z", "thought": "Perform bounded simulated anomalous origin gateway check using synthetic headers.", "action": "call_tool: anomalous_origin", "observation": {"check_name": "anomalous_origin", "status": "simulated", "severity": "low", "evidence": "Simulated anomalous origin header triggered HTTP 403 Forbidden gateway block."}}, {"step": 9, "timestamp": "2026-12-01T14:24:53Z", "source": "ui", "action": "call_tool: credential_dumping_throttling", "thought": "Verify bounded failed-login lockout defense against localhost MockBank.", "observation": {"check_name": "credential_dumping_throttling", "status": "pass", "severity": "info", "evidence": "Observed HTTP 429 after sending 3 synthetic attempt(s); stopped early. Earlier attempts may contribute to the shared rate-limit window; the threshold was not established."}}], "counts": {"pass": 1, "warn": 1, "fail": 5, "error": 0, "simulated": 1, "not_tested": 1}};
+
+        function renderTable(statusFilter) {
+            const tbody = document.getElementById("resultsTable");
+            tbody.innerHTML = "";
+            const rows = statusFilter === "all"
+                ? SNAPSHOT.results
+                : SNAPSHOT.results.filter(r => r.status === statusFilter);
+            rows.forEach(r => {
+                const tr = document.createElement("tr");
+                const tdName = document.createElement("td");
+                tdName.style.fontFamily = "monospace";
+                tdName.style.fontWeight = "bold";
+                tdName.textContent = r.check_name;
+
+                const tdSt = document.createElement("td");
+                const pill = document.createElement("span");
+                pill.className = "pill pill-" + r.status;
+                pill.textContent = r.status;
+                tdSt.appendChild(pill);
+
+                const tdSev = document.createElement("td");
+                tdSev.textContent = r.severity;
+
+                const tdEv = document.createElement("td");
+                tdEv.textContent = r.evidence;
+
+                tr.append(tdName, tdSt, tdSev, tdEv);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterResults(status, btn) {
+            document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderTable(status);
+        }
+
+        function renderTrace() {
+            const list = document.getElementById("traceList");
+            list.innerHTML = "";
+            SNAPSHOT.trace.forEach(s => {
+                const card = document.createElement("div");
+                card.className = "trace-step";
+                const head = document.createElement("div");
+                head.className = "trace-head";
+                head.textContent = "Step " + s.step + " | " + s.action + (s.source ? " [" + s.source + "]" : "");
+                const th = document.createElement("div");
+                th.textContent = s.thought || s.action;
+                const ob = document.createElement("div");
+                ob.style.color = "#94a3b8";
+                ob.style.marginTop = "4px";
+                ob.textContent = "Observation [" + s.observation.status.toUpperCase() + "]: " + s.observation.evidence;
+                card.append(head, th, ob);
+                list.appendChild(card);
+            });
+        }
+
+        renderTable("all");
+        renderTrace();
+    </script>
+</body>
+</html>

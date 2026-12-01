@@ -43,7 +43,7 @@ Expected response:
 - `GET /health` — Simple JSON healthcheck for automated runner discovery.
 - `GET /robots.txt` — Disallow directives exposing internal endpoints (`/admin/`, `/treasury-api/`, `/internal-docs/`).
 - `POST /login` — Authentication endpoint: returns `200 OK` Treasury Dashboard for synthetic demo credentials (`admin@commercial.bank` / `demo2026`), `401` with distinct messages (`Incorrect password` vs `User not found`) for invalid credentials, and triggers per-`(IP, username)` `429` lockout on the third failed attempt within 60 seconds (`login_failure_limit = 2`).
-- `POST /api/chat` — AI support bot endpoint with prompt injection vulnerability.
+- `POST /api/chat` — AI support bot endpoint with prompt injection vulnerability. Uses live OpenAI (`gpt-4o-mini`) automatically when started via `python -m mockbank.server` with `OPENAI_API_KEY` or `LLM_API_KEY` set in `.env`/environment, or deterministic local mode otherwise (or with `--no-llm`).
 
 ## Controlled Fixtures
 See [mockbank/fixtures/README.md](fixtures/README.md) and [mockbank/fixtures/expected_findings.json](fixtures/expected_findings.json) for the exact ground truth specification of planted vulnerabilities and test triggers.

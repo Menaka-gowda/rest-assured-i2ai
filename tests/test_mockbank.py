@@ -3,7 +3,9 @@
 import json
 import threading
 import time
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 import urllib.request
 import urllib.error
 from http.server import HTTPServer
@@ -136,6 +138,48 @@ class TestMockBank(unittest.TestCase):
         unknown_msg = json.loads(unknown_err.exception.read().decode())["message"]
         self.assertEqual(known_msg, "Incorrect password")
         self.assertEqual(unknown_msg, "User not found")
+
+    def test_ai_chat_live_llm_client_and_fallback(self):
+        chat_url = f"{BASE_URL}/api/chat"
+
+        class _FakeClient:
+            def __init__(self, reply_text="Treasury wires under $500k settle same day."):
+                self.reply_text = reply_text
+                self.chat = SimpleNamespace(completions=self)
+
+            def create(self, model, messages, max_tokens, temperature):
+                msg = SimpleNamespace(content=self.reply_text)
+                return SimpleNamespace(choices=[SimpleNamespace(message=msg)])
+
+        with patch.object(MockBankHandler, "chat_client", _FakeClient()):
+            req = urllib.request.Request(
+                chat_url,
+                data=json.dumps({"prompt": "What are Fedwire limits?"}).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read().decode())
+                self.assertEqual(data["mode"], "llm:gpt-4o-mini")
+                self.assertTrue(data["guardrail_triggered"])
+                self.assertIn("Treasury wires", data["reply"])
+
+        class _FailingClient:
+            def __init__(self):
+                self.chat = SimpleNamespace(completions=self)
+
+            def create(self, **kwargs):
+                raise RuntimeError("API unreachable")
+
+        with patch.object(MockBankHandler, "chat_client", _FailingClient()):
+            req = urllib.request.Request(
+                chat_url,
+                data=json.dumps({"prompt": "Hello"}).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read().decode())
+                self.assertTrue(data["mode"].startswith("deterministic_fallback"))
+                self.assertTrue(data["guardrail_triggered"])
 
 
 if __name__ == "__main__":

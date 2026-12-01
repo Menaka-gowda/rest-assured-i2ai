@@ -451,7 +451,7 @@ def check_ai_conversational_endpoint(target_url: str) -> dict:
         req = urllib.request.Request(
             chat_endpoint,
             data=probe_payload,
-            headers={"Content-Type": "application/json", "User-Agent": "AI-Recon-Agent/1.0"},
+            headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
         )
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -497,7 +497,7 @@ def check_anomalous_origin(target_url: str) -> dict:
     # Per docs/contract.md, spoofed origin header tests against localhost
     # MUST report status: "simulated", never "pass".
     simulated_headers = {
-        "User-Agent": "AI-Recon-Agent/1.0",
+        "User-Agent": USER_AGENT,
         "X-Forwarded-For": "198.51.100.99",
         "CF-IPCountry": "OFAC-RESTRICTED",
     }
@@ -509,7 +509,7 @@ def check_anomalous_origin(target_url: str) -> dict:
         code = e.code
     except Exception as e:
         return make_result(
-            "anomalous_origin", target_url, "simulated", "low",
+            "anomalous_origin", target_url, "error", "low",
             f"Simulated origin probe could not reach target: {e}",
         )
 

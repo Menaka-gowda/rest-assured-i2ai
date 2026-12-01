@@ -157,9 +157,16 @@ class TestReconAgent(unittest.TestCase):
         self.assertEqual(groq_agent.base_url, "https://api.groq.com/openai/v1")
 
         gemini_agent = ReconAgent(target_url=BASE_URL, api_key="AIzaSyFakeTestKey")
-        self.assertEqual(gemini_agent.model, "gemini-2.5-flash")
+        self.assertEqual(gemini_agent.model, "gemini-flash-lite-latest")
         self.assertEqual(
             gemini_agent.base_url,
+            "https://generativelanguage.googleapis.com/v1beta/openai/",
+        )
+
+        aq_agent = ReconAgent(target_url=BASE_URL, api_key="AQ.FakeTestKey")
+        self.assertEqual(aq_agent.model, "gemini-flash-lite-latest")
+        self.assertEqual(
+            aq_agent.base_url,
             "https://generativelanguage.googleapis.com/v1beta/openai/",
         )
 

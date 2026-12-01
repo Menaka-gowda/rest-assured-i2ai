@@ -99,7 +99,9 @@ the `openai` package, which `requirements.txt` installs. Without a key (or with
 5. For the optional website demonstration, open `http://127.0.0.1:8000/`.
    The synthetic credentials are `admin@commercial.bank` / `demo2026`.
    They open the Treasury Dashboard; no real accounts or banking operations exist.
-   TreasuryBot at `/chat` is a scripted leakage fixture, not the agent's LLM.
+   TreasuryBot at `/chat` supports live OpenAI replies (`gpt-4o-mini`) when started
+   via `python3 -m mockbank.server` with an API key configured (or `--no-llm` / offline
+   deterministic mode with a scripted prompt-leakage fixture).
 
 ## Expected findings for a fresh default fixture
 

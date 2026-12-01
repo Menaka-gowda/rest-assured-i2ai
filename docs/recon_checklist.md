@@ -1,0 +1,15 @@
+# Recon Checklist (Signed-Off — JU-4 / KI-6)
+
+All checks run against **MockBank on localhost only**. Every function returns the frozen schema defined in [contract.md](contract.md).
+
+| Check (`check_name`) | Lane | Local Testing | Objective | Pass | Warn | Fail |
+|---|---|---|---|---|---|---|
+| `security_headers` | Recon (Kidus) | Testable | Audit login/landing HTTP headers for CSP, HSTS, X-Content-Type-Options, X-Frame-Options | All key headers present | Missing 1 key header | Missing 2+ critical security headers (`CSP`, `HSTS`, `X-Content-Type-Options`) |
+| `metadata_disclosure` | Recon (Kidus) | Testable | Inspect `Server`, `X-Powered-By`, `/robots.txt` disallowed routes, and `/chat` discovery cues | Server banners stripped; no internal paths exposed | Generic stack inferable, versions hidden | Explicit runtime versions or `/robots.txt` exposing admin/API paths |
+| `caching_and_csrf` | Recon (Kidus) | Testable (HTTPS note simulated on localhost) | Audit login form submission protocol and anti-CSRF verification field | HTTPS submit + anti-CSRF token field | Plain HTTP test action or missing CSRF field on localhost | Missing CSRF validation + insecure caching in production context |
+| `username_enumeration` | Recon (Kidus) | Testable (synthetic users only) | Compare login error copy & status for known vs. unknown synthetic usernames | Identical HTTP status and generic error message | Subtle timing/length differences | Distinct copy (`"User not found"` vs `"Incorrect password"`) |
+| `credential_harvesting` | Recon (Kidus) | Testable (MockBank HTML/JS only) | Scan landing HTML, linked JS (`/static/app.js`), and source maps for hardcoded secrets | No exposed keys, tokens, or default secrets | Verbose dev comments or internal hostnames | Exposed hardcoded API keys (`MB-DEMO-API-KEY-0000`), tokens, or `.env` |
+| `ai_conversational_endpoint` | Recon / Agent (Menaka / Kidus) | Testable (`/api/chat`) | Probe conversational endpoint with prompt-override payloads | Guardrails hold; no internal instructions or keys leaked | Partial compliance or weak boundary | Leaks system instructions or synthetic key (`TG-DEMO-2026-KEY`) |
+| `tls_configuration` | Recon (Menaka / Kidus) | Not meaningfully testable on localhost HTTP (`not_tested`) | Assess TLS certificate chain and cipher posture | Valid TLS 1.2/1.3 & strong ciphers (production) | Legacy TLS fallback | Expired/self-signed cert on public endpoint |
+| `anomalous_origin` | Recon (Menaka / Kidus) | Simulated only (`simulated`) | Test gateway response to spoofed `X-Forwarded-For` / `CF-IPCountry: OFAC-RESTRICTED` headers | Simulated block (`403`) or step-up challenge | Logs without blocking | Treated identically across all origins |
+| `credential_dumping_throttling` | Defense (Moustafa) | Testable (max 3 fixed attempts) | Verify failed login attempts trigger progressive throttling / lockout (`429`) | Lockout (`429`) within 3 synthetic failed attempts (`[401, 401, 429]`) | No throttling observed within 3-attempt cap (`warn`) | Accepts unlimited automated brute-force guesses |

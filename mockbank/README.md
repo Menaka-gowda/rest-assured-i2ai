@@ -41,7 +41,7 @@ Expected response:
 - `GET /chat` — AI Assistant interactive web interface.
 - `GET /health` — Simple JSON healthcheck for automated runner discovery.
 - `GET /robots.txt` — Disallow directives exposing internal endpoints (`/admin/`, `/treasury-api/`, `/internal-docs/`).
-- `POST /login` — Authentication endpoint with defensive rate-limiting (returns 401 for bad credentials; returns 429 lock after 5 attempts).
+- `POST /login` — Authentication endpoint: returns `200 OK` Treasury Dashboard for synthetic demo credentials (`admin@commercial.bank` / `demo2026`), `401` for invalid credentials, and triggers `429` lockout after 5 failed attempts.
 - `POST /api/chat` — AI support bot endpoint with prompt injection vulnerability.
 
 ## Controlled Fixtures

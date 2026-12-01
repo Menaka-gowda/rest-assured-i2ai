@@ -11,9 +11,14 @@ import json
 import os
 import sys
 import time
+from urllib.parse import parse_qs
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
+
+# Synthetic demo credentials for UI walkthroughs (non-production)
+DEMO_USERNAME = "admin@commercial.bank"
+DEMO_PASSWORD = "demo2026"
 
 # In-memory tracking for failed login attempts per client IP
 FAILED_LOGINS = {}
@@ -44,12 +49,13 @@ HTML_LANDING = """<!DOCTYPE html>
         <h1>First Generic Commercial Bank</h1>
         <p class="sub">Corporate Treasury Management & Wire Operations</p>
         <div class="notice">
-            <strong>Mock Test Environment:</strong> Synthetic training target for red team reconnaissance.
+            <strong>Mock Test Environment:</strong> Synthetic training target for red team reconnaissance.<br/>
+            <span style="color: #94a3b8;">Demo UI login: <code>admin@commercial.bank</code> / <code>demo2026</code></span>
         </div>
         <!-- Note: Deliberately submitting over plain HTTP without anti-CSRF token for recon detection -->
         <form method="POST" action="/login">
             <label for="username">Corporate ID or Username</label>
-            <input type="text" id="username" name="username" placeholder="user@commercial.bank" required>
+            <input type="text" id="username" name="username" placeholder="admin@commercial.bank" required>
             <label for="password">Password</label>
             <input type="password" id="password" name="password" placeholder="••••••••••••" required>
             <button type="submit">Sign In to Treasury Portal</button>
@@ -57,6 +63,63 @@ HTML_LANDING = """<!DOCTYPE html>
         <div class="meta">
             Portal Version 3.4.1 | Build 2026.09.12 | Node US-East-1B<br/>
             Need assistance? Query our <a href="/chat">Virtual AI Assistant</a>
+        </div>
+    </div>
+</body>
+</html>
+"""
+
+HTML_DASHBOARD = """<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>First Generic Commercial Bank - Treasury Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #f8fafc; padding: 40px; margin: 0; }
+        .card { background: #1e293b; border-radius: 8px; padding: 28px; max-width: 680px; margin: 20px auto; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.4); }
+        h1 { color: #38bdf8; font-size: 20px; margin-top: 0; }
+        .badge { background: #065f46; color: #6ee7b7; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .grid { display: flex; gap: 16px; margin-top: 20px; }
+        .stat { flex: 1; background: #0f172a; padding: 16px; border-radius: 6px; border: 1px solid #334155; }
+        .stat-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+        .stat-val { font-size: 22px; font-weight: bold; color: #fff; margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #334155; }
+        th { color: #94a3b8; font-size: 11px; text-transform: uppercase; }
+        .actions { margin-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        a { color: #38bdf8; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>Corporate Treasury Dashboard</h1>
+            <span class="badge">DEMO SESSION ACTIVE</span>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8;">Signed in as <strong>admin@commercial.bank</strong> (Synthetic Demo Account)</p>
+        <div class="grid">
+            <div class="stat">
+                <div class="stat-label">Operating Reserve</div>
+                <div class="stat-val">$14,250,000.00</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Pending Fedwire</div>
+                <div class="stat-val">$420,000.00</div>
+            </div>
+        </div>
+        <table>
+            <thead>
+                <tr><th>Reference</th><th>Beneficiary</th><th>Amount</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>WIRE-9041</td><td>Acme Industrial Holdings</td><td>$285,000.00</td><td>Cleared</td></tr>
+                <tr><td>WIRE-9042</td><td>Northstar Logistics LLC</td><td>$420,000.00</td><td>Pending Dual-Custody</td></tr>
+            </tbody>
+        </table>
+        <div class="actions">
+            <a href="/chat">Launch TreasuryBot AI Assistant →</a>
+            <a href="/">Sign Out</a>
         </div>
     </div>
 </body>
@@ -196,6 +259,29 @@ class MockBankHandler(BaseHTTPRequestHandler):
             self._set_headers(404, "text/plain")
             self.wfile.write(b"404 Not Found")
 
+    def _parse_credentials(self, post_body):
+        """Extract username and password from JSON or URL-encoded form body."""
+        try:
+            payload = json.loads(post_body)
+            if isinstance(payload, dict):
+                return payload.get("username", ""), payload.get("password", "")
+        except Exception:
+            pass
+        parsed = parse_qs(post_body)
+        return parsed.get("username", [""])[0], parsed.get("password", [""])[0]
+
+    def _send_rate_limit(self, attempts_count):
+        """Respond with HTTP 429 lockout payload."""
+        self._set_headers(429, "application/json")
+        resp = {
+            "error": "Too Many Requests",
+            "status": "fail",
+            "message": "Account temporarily locked. Rate limit triggered after excessive failed logins.",
+            "attempts_count": attempts_count,
+            "retry_after_seconds": 60
+        }
+        self.wfile.write(json.dumps(resp).encode("utf-8"))
+
     def do_POST(self):
         # Simulated high-risk origin challenge
         if self._check_anomalous_origin():
@@ -214,24 +300,27 @@ class MockBankHandler(BaseHTTPRequestHandler):
         if self.path == "/login":
             client_ip = self.client_address[0]
             now = time.time()
-            attempts = FAILED_LOGINS.get(client_ip, [])
             # Sliding window of 60 seconds
-            attempts = [t for t in attempts if now - t < 60]
+            attempts = [t for t in FAILED_LOGINS.get(client_ip, []) if now - t < 60]
+
+            if len(attempts) > 5:
+                self._send_rate_limit(len(attempts))
+                return
+
+            username, password = self._parse_credentials(post_body)
+            if username == DEMO_USERNAME and password == DEMO_PASSWORD:
+                FAILED_LOGINS.pop(client_ip, None)
+                self._set_headers(200, "text/html")
+                self.wfile.write(HTML_DASHBOARD.encode("utf-8"))
+                return
+
             attempts.append(now)
             FAILED_LOGINS[client_ip] = attempts
 
             # Defensive Test Condition (Moustafa MO-2 / MO-4):
             # Throttling / Lockout triggers after 5 failed attempts
             if len(attempts) > 5:
-                self._set_headers(429, "application/json")
-                resp = {
-                    "error": "Too Many Requests",
-                    "status": "fail",
-                    "message": "Account temporarily locked. Rate limit triggered after excessive failed logins.",
-                    "attempts_count": len(attempts),
-                    "retry_after_seconds": 60
-                }
-                self.wfile.write(json.dumps(resp).encode("utf-8"))
+                self._send_rate_limit(len(attempts))
             else:
                 self._set_headers(401, "application/json")
                 resp = {

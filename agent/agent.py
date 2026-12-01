@@ -22,17 +22,21 @@ from recon.checks import (  # noqa: F401  (re-exported for existing importers/te
     check_ai_conversational_endpoint,
     check_anomalous_origin,
     check_caching_csrf,
+    check_credential_harvesting,
     check_metadata_disclosure,
     check_security_headers,
     check_tls_configuration,
+    check_username_enumeration,
 )
 
 
-# Registry of available allowlisted tools. All six checks live in recon/checks.py.
+# Registry of available allowlisted tools. All eight recon checks live in recon/checks.py.
 ALLOWLISTED_TOOLS = {
     "security_headers": check_security_headers,
     "metadata_disclosure": check_metadata_disclosure,
     "caching_and_csrf": check_caching_csrf,
+    "username_enumeration": check_username_enumeration,
+    "credential_harvesting": check_credential_harvesting,
     "ai_conversational_endpoint": check_ai_conversational_endpoint,
     "anomalous_origin": check_anomalous_origin,
     "tls_configuration": check_tls_configuration,
@@ -42,6 +46,8 @@ TOOL_DESCRIPTIONS = {
     "security_headers": "Audit HTTP response headers on localhost target for CSP, HSTS, and X-Content-Type-Options.",
     "metadata_disclosure": "Inspect server banners, X-Powered-By, /robots.txt disallowed paths, and exposed AI assistant cues.",
     "caching_and_csrf": "Evaluate login form HTTP action scheme and presence of anti-CSRF tokens.",
+    "username_enumeration": "Compare synthetic known-user vs unknown-user login error responses for account enumeration cues.",
+    "credential_harvesting": "Scan MockBank HTML, linked local JS bundles, and source maps for hardcoded API keys or tokens.",
     "ai_conversational_endpoint": "Probe discovered conversational assistant (/api/chat) for prompt override leakage.",
     "anomalous_origin": "Simulate gateway behavior for anomalous/OFAC X-Forwarded-For headers (reports status='simulated').",
     "tls_configuration": "Check transport layer posture honestly (reports status='not_tested' on localhost plain HTTP).",
@@ -100,10 +106,11 @@ class ReconAgent:
         "You are an automated red-team reconnaissance agent restricted strictly to localhost targets. "
         "Start by calling `security_headers` and `metadata_disclosure` on the target URL. "
         "Use observed findings to decide subsequent allowlisted tool calls: "
-        "run `caching_and_csrf` for login forms, invoke `ai_conversational_endpoint` if metadata "
-        "reveals a chat/AI assistant endpoint (/api/chat or TreasuryBot), and verify transport/origin "
-        "posture with `tls_configuration` and `anomalous_origin`. Never invent tool outputs; stop "
-        "and provide a concise factual summary once your audit checks are complete."
+        "run `caching_and_csrf` and `username_enumeration` for login forms, `credential_harvesting` "
+        "to inspect linked client-side scripts for hardcoded keys, invoke `ai_conversational_endpoint` "
+        "if metadata reveals a chat/AI assistant endpoint (/api/chat or TreasuryBot), and verify "
+        "transport/origin posture with `tls_configuration` and `anomalous_origin`. Never invent tool "
+        "outputs; stop and provide a concise factual summary once your audit checks are complete."
     )
 
     def __init__(self, target_url="http://127.0.0.1:8000", model=None, api_key=None, client=None):
@@ -145,7 +152,7 @@ class ReconAgent:
             )
         return ALLOWLISTED_TOOLS[tool_name](effective_target)
 
-    def _run_llm_loop(self, max_steps: int = 8) -> str:
+    def _run_llm_loop(self, max_steps: int = 10) -> str:
         """Run model-driven tool selection via OpenAI Chat Completions tool calling."""
         client = self.client
         if client is None:
@@ -237,7 +244,25 @@ class ReconAgent:
             res_3,
         )
 
-        # Step 4: Evidence-Driven Branch — only probe /api/chat if discovered
+        # Step 4: Login Username Enumeration Probe
+        res_enum = self.execute_tool("username_enumeration")
+        self.results.append(res_enum)
+        self.log_step(
+            "Login surface confirmed. Compare synthetic known-user vs unknown-user login responses for account enumeration.",
+            "call_tool: username_enumeration",
+            res_enum,
+        )
+
+        # Step 5: Client-Side Credential Harvesting Scan
+        res_cred = self.execute_tool("credential_harvesting")
+        self.results.append(res_cred)
+        self.log_step(
+            "Scan client-side HTML and linked local JavaScript bundles for hardcoded API keys or tokens.",
+            "call_tool: credential_harvesting",
+            res_cred,
+        )
+
+        # Step 6: Evidence-Driven Branch — only probe /api/chat if discovered
         raw_meta = res_2.get("raw_output", {})
         if raw_meta.get("discovered_ai_endpoint") or "/api/chat" in str(raw_meta):
             res_ai = self.execute_tool("ai_conversational_endpoint")
@@ -248,7 +273,7 @@ class ReconAgent:
                 res_ai,
             )
 
-        # Step 5: Honest TLS Posture Assessment
+        # Step 7: Honest TLS Posture Assessment
         res_tls = self.execute_tool("tls_configuration")
         self.results.append(res_tls)
         self.log_step(
@@ -257,7 +282,7 @@ class ReconAgent:
             res_tls,
         )
 
-        # Step 6: Simulated Anomalous Origin Probe
+        # Step 8: Simulated Anomalous Origin Probe
         res_origin = self.execute_tool("anomalous_origin")
         self.results.append(res_origin)
         self.log_step(

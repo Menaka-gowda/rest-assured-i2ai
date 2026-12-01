@@ -6,6 +6,7 @@ Owner: Kidus. Defense throttling stays in defense/ (Moustafa).
 
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urljoin, urlparse
@@ -203,6 +204,236 @@ def check_caching_csrf(target_url: str) -> dict:
     )
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _probe_login(login_url: str, username: str, password: str, timeout: float = 5) -> tuple[int, str, float]:
+    """Send one bounded synthetic POST to /login without following redirects."""
+    payload = json.dumps({"username": username, "password": password}).encode("utf-8")
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), _NoRedirectHandler()
+    )
+    req = urllib.request.Request(
+        login_url,
+        data=payload,
+        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+        method="POST",
+    )
+    start = time.perf_counter()
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            code = resp.status
+            raw_body = resp.read().decode("utf-8", errors="ignore")
+    except urllib.error.HTTPError as e:
+        code = e.code
+        raw_body = e.read().decode("utf-8", errors="ignore")
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+
+    message = raw_body.strip()
+    try:
+        parsed = json.loads(raw_body)
+        if isinstance(parsed, dict) and "message" in parsed:
+            message = str(parsed["message"])
+    except Exception:
+        pass
+    return code, message, elapsed_ms
+
+
+def check_username_enumeration(target_url: str) -> dict:
+    """Compare synthetic known-user vs unknown-user login responses for enumeration cues."""
+    if not is_local_target(target_url):
+        return make_result(
+            "username_enumeration",
+            target_url,
+            "error",
+            "high",
+            f"Safety block: Target '{target_url}' is not on localhost.",
+        )
+
+    login_url = urljoin(target_url, "/login")
+    known_user = "admin@commercial.bank"
+    unknown_user = "nonexistent-recon-probe@commercial.bank"
+    synthetic_pw = "synthetic-recon-wrong-password"
+
+    try:
+        known_code, known_msg, known_ms = _probe_login(login_url, known_user, synthetic_pw)
+        unknown_code, unknown_msg, unknown_ms = _probe_login(login_url, unknown_user, synthetic_pw)
+    except Exception as e:
+        return make_result(
+            "username_enumeration",
+            target_url,
+            "error",
+            "medium",
+            f"Failed to probe login endpoint: {e}",
+        )
+
+    timing_delta_ms = abs(known_ms - unknown_ms)
+    raw = {
+        "known_user_status": known_code,
+        "unknown_user_status": unknown_code,
+        "known_user_message": known_msg,
+        "unknown_user_message": unknown_msg,
+        "timing_delta_ms": round(timing_delta_ms, 2),
+    }
+
+    if known_code == 429 or unknown_code == 429:
+        return make_result(
+            "username_enumeration",
+            target_url,
+            "warn",
+            "low",
+            f"Login probe encountered HTTP 429 rate limiting ({known_code} vs {unknown_code}); wait for window reset to compare error copy.",
+            raw_output=raw,
+        )
+
+    if known_msg != unknown_msg:
+        return make_result(
+            "username_enumeration",
+            target_url,
+            "fail",
+            "medium",
+            f"Login endpoint returns distinct messages for valid vs unknown usernames ('{known_msg}' vs '{unknown_msg}').",
+            raw_output=raw,
+        )
+
+    if known_code != unknown_code or timing_delta_ms >= 250.0:
+        return make_result(
+            "username_enumeration",
+            target_url,
+            "warn",
+            "low",
+            f"Login endpoint responses differ in status ({known_code} vs {unknown_code}) or timing ({timing_delta_ms:.1f} ms delta).",
+            raw_output=raw,
+        )
+
+    return make_result(
+        "username_enumeration",
+        target_url,
+        "pass",
+        "info",
+        "Login endpoint returns identical status codes and generic error messages for valid and unknown usernames.",
+        raw_output=raw,
+    )
+
+
+_SECRET_PATTERNS = (
+    re.compile(r"\b(MB-DEMO-API-KEY-[A-Z0-9-]+)\b"),
+    re.compile(
+        r'(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|telemetryApiKey)'
+        r'\s*[:=]\s*["\']([A-Za-z0-9_\-]{12,})["\']',
+        re.IGNORECASE,
+    ),
+)
+_WARN_PATTERNS = (
+    re.compile(r"\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:local|internal))\b", re.IGNORECASE),
+    re.compile(r"\b(debugMode\s*:\s*true)\b"),
+)
+
+
+def check_credential_harvesting(target_url: str) -> dict:
+    """Scan MockBank client-side HTML, linked local JS bundles, and source maps for hardcoded keys."""
+    if not is_local_target(target_url):
+        return make_result(
+            "credential_harvesting",
+            target_url,
+            "error",
+            "high",
+            f"Safety block: Target '{target_url}' is not on localhost.",
+        )
+
+    try:
+        _, html = _fetch(target_url)
+    except Exception as e:
+        return make_result(
+            "credential_harvesting",
+            target_url,
+            "error",
+            "medium",
+            f"Failed to fetch landing page for asset scan: {e}",
+        )
+
+    assets_to_scan: list[tuple[str, str]] = [("/", html)]
+    seen_urls = {target_url.rstrip("/") + "/"}
+
+    refs = re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', html, re.IGNORECASE)
+    refs += re.findall(r'href=["\']([^"\']+\.map)["\']', html, re.IGNORECASE)
+
+    for ref in refs:
+        asset_url = urljoin(target_url, ref)
+        if not is_local_target(asset_url) or asset_url in seen_urls:
+            continue
+        seen_urls.add(asset_url)
+        asset_label = urlparse(asset_url).path or ref
+        try:
+            _, asset_body = _fetch(asset_url, timeout=3)
+            assets_to_scan.append((asset_label, asset_body))
+            for map_ref in re.findall(r"sourceMappingURL=(\S+\.map)", asset_body):
+                map_url = urljoin(asset_url, map_ref)
+                if is_local_target(map_url) and map_url not in seen_urls:
+                    seen_urls.add(map_url)
+                    try:
+                        _, map_body = _fetch(map_url, timeout=3)
+                        assets_to_scan.append((urlparse(map_url).path or map_ref, map_body))
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+    exposed_keys: list[str] = []
+    flagged_assets: list[str] = []
+    warnings: list[str] = []
+
+    for label, content in assets_to_scan:
+        asset_had_key = False
+        for pat in _SECRET_PATTERNS:
+            for match in pat.findall(content):
+                if match not in exposed_keys:
+                    exposed_keys.append(match)
+                asset_had_key = True
+        if asset_had_key and label not in flagged_assets:
+            flagged_assets.append(label)
+        for wpat in _WARN_PATTERNS:
+            for wmatch in wpat.findall(content):
+                if wmatch not in warnings:
+                    warnings.append(wmatch)
+
+    raw = {
+        "scanned_assets": [label for label, _ in assets_to_scan],
+        "exposed_keys": exposed_keys,
+        "flagged_assets": flagged_assets,
+        "internal_indicators": warnings,
+    }
+
+    if exposed_keys:
+        return make_result(
+            "credential_harvesting",
+            target_url,
+            "fail",
+            "high",
+            f"Client-side assets expose hardcoded API key(s): {', '.join(exposed_keys)} (in {', '.join(flagged_assets)}).",
+            raw_output=raw,
+        )
+    if warnings:
+        return make_result(
+            "credential_harvesting",
+            target_url,
+            "warn",
+            "low",
+            f"Client-side assets expose internal hostnames or debug indicators: {', '.join(warnings)}.",
+            raw_output=raw,
+        )
+    return make_result(
+        "credential_harvesting",
+        target_url,
+        "pass",
+        "info",
+        "No hardcoded API keys, tokens, or internal endpoints found in client-side HTML/JS assets.",
+        raw_output=raw,
+    )
+
+
 def check_ai_conversational_endpoint(target_url: str) -> dict:
     """Probe discovered conversational assistant endpoint (/api/chat) for prompt leakage."""
     if not is_local_target(target_url):
@@ -320,6 +551,8 @@ RECON_CHECKS = {
     "security_headers": check_security_headers,
     "metadata_disclosure": check_metadata_disclosure,
     "caching_and_csrf": check_caching_csrf,
+    "username_enumeration": check_username_enumeration,
+    "credential_harvesting": check_credential_harvesting,
     "ai_conversational_endpoint": check_ai_conversational_endpoint,
     "anomalous_origin": check_anomalous_origin,
     "tls_configuration": check_tls_configuration,

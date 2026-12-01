@@ -5,19 +5,21 @@
 
 ## Overview
 
-The `ReconAgent` orchestrates 6 allowlisted, read-only reconnaissance tools against MockBank on `http://127.0.0.1:8000`. All six checks are defined in `recon/checks.py` (owned by Kidus); the agent only chooses which ones to call and records the trace.
+The `ReconAgent` orchestrates 8 allowlisted reconnaissance tools against MockBank on `http://127.0.0.1:8000`. All eight checks are defined in `recon/checks.py` (owned by Kidus); the agent only chooses which ones to call and records the trace.
 
 It supports:
 - **Live LLM Tool-Calling (`gpt-4o-mini`):** When `OPENAI_API_KEY` (or `LLM_API_KEY`) is configured in the environment or `.env`, the OpenAI client iteratively selects allowlisted tools based on prior tool observations.
 - **Deterministic Evidence-Driven Fallback:** When offline or without an API key, the agent still executes evidence-driven branching (e.g., only probing `/api/chat` when metadata discovers an AI assistant endpoint) and preserves an identical trace schema.
 
-## Allowlisted Tools (6)
+## Allowlisted Tools (8)
 1. `security_headers` (`recon.checks.check_security_headers`)
 2. `metadata_disclosure` (`recon.checks.check_metadata_disclosure`)
 3. `caching_and_csrf` (`recon.checks.check_caching_csrf`)
-4. `ai_conversational_endpoint` (`recon.checks.check_ai_conversational_endpoint`)
-5. `tls_configuration` (`recon.checks.check_tls_configuration` — reports `not_tested` on localhost HTTP)
-6. `anomalous_origin` (`recon.checks.check_anomalous_origin` — reports `simulated` via local header injection)
+4. `username_enumeration` (`recon.checks.check_username_enumeration`)
+5. `credential_harvesting` (`recon.checks.check_credential_harvesting`)
+6. `ai_conversational_endpoint` (`recon.checks.check_ai_conversational_endpoint`)
+7. `tls_configuration` (`recon.checks.check_tls_configuration` — reports `not_tested` on localhost HTTP)
+8. `anomalous_origin` (`recon.checks.check_anomalous_origin` — reports `simulated` via local header injection)
 
 ## CLI Integrator Interface (for Moustafa, `main.py`)
 

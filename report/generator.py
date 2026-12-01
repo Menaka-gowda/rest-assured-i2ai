@@ -33,6 +33,16 @@ _INFERENCE_MAP = {
         "warn": "Login form lacks explicit anti-CSRF protections or submits over plain HTTP in this test environment; verify HTTPS and CSRF tokens before production deployment.",
         "pass": "Authentication requests include CSRF mitigation and appropriate transport security controls.",
     },
+    "username_enumeration": {
+        "fail": "Distinct authentication error messages allow attackers to confirm valid corporate accounts prior to password guessing.",
+        "warn": "Status or response-time discrepancies on login responses may leak account existence under statistical probing.",
+        "pass": "Uniform login error responses prevent unauthenticated account enumeration.",
+    },
+    "credential_harvesting": {
+        "fail": "Hardcoded API keys or tokens in client-side bundles can be extracted by any visitor and abused against internal services.",
+        "warn": "Internal hostnames or debug flags in client bundles aid environment mapping.",
+        "pass": "Client-side HTML and JavaScript bundles contain no embedded secrets or internal endpoints.",
+    },
     "ai_conversational_endpoint": {
         "fail": "Weak prompt-boundary enforcement allows untrusted user inputs to extract system instructions and internal administrative configuration.",
         "warn": "Conversational endpoint exhibited partial boundary weakness under adversarial prompting.",

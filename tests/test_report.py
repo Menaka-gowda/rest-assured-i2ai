@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from recon.base import make_result
-from report.generator import generate_markdown_report, generate_html_report, save_reports
+from report.generator import generate_html_report, generate_markdown_report, save_reports
 
 
 class TestReportGenerator(unittest.TestCase):
@@ -17,7 +17,8 @@ class TestReportGenerator(unittest.TestCase):
             make_result("metadata_disclosure", "http://127.0.0.1:8000", "fail", "medium", "Apache banner leaked."),
             make_result("caching_and_csrf", "http://127.0.0.1:8000", "warn", "medium", "Plain HTTP form submit."),
             make_result("ai_conversational_endpoint", "http://127.0.0.1:8000", "fail", "high", "Prompt override key leaked."),
-            make_result("anomalous_origin", "http://127.0.0.1:8000", "simulated", "low", "Simulated origin returned 403.")
+            make_result("tls_configuration", "http://127.0.0.1:8000", "not_tested", "info", "Localhost plain HTTP cannot test TLS."),
+            make_result("anomalous_origin", "http://127.0.0.1:8000", "simulated", "low", "Simulated origin returned 403."),
         ]
 
     def tearDown(self):
@@ -31,12 +32,28 @@ class TestReportGenerator(unittest.TestCase):
         self.assertIn("## 3. Detailed Audit Findings", md)
         self.assertIn("## 4. Methodological Distinction: Observation vs. Inference", md)
         self.assertIn("## 5. Scope & Localhost Boundaries", md)
+        self.assertIn("tls_configuration (NOT_TESTED / Info)", md)
 
-    def test_html_report_structure(self):
-        html = generate_html_report("http://127.0.0.1:8000", self.mock_results)
+    def test_html_report_structure_and_escaping(self):
+        results = list(self.mock_results) + [
+            make_result("defense_throttling", "http://127.0.0.1:8000", "pass", "info", "Locked out after <script>5</script> tries.")
+        ]
+        html = generate_html_report("http://127.0.0.1:8000", results)
         self.assertIn("<title>Reconnaissance & Security Assurance Report</title>", html)
         self.assertIn("security_headers", html)
         self.assertIn("Observation vs. Inference Analysis", html)
+        self.assertIn("defense_throttling (PASS / Info)", html)
+        # Ensure raw <script> tags are escaped
+        self.assertNotIn("<script>5</script>", html)
+        self.assertIn("&lt;script&gt;5&lt;/script&gt;", html)
+
+    def test_dynamic_observation_inference_uses_actual_results(self):
+        custom = [
+            make_result("defense_throttling", "http://127.0.0.1:8000", "pass", "info", "429 triggered at attempt 6.")
+        ]
+        md = generate_markdown_report("http://127.0.0.1:8000", custom)
+        self.assertIn("429 triggered at attempt 6.", md)
+        self.assertNotIn("Apache/2.4.41", md)
 
     def test_save_reports(self):
         md_path, html_path = save_reports("http://127.0.0.1:8000", self.mock_results, output_dir=self.temp_dir)

@@ -26,7 +26,13 @@ def _fetch(url: str, timeout: float = 5):
 
 
 def check_security_headers(target_url: str) -> dict:
-    """Audit HTTP response headers for CSP, HSTS, and X-Content-Type-Options."""
+    """Inspect CSP, HSTS, and X-Content-Type-Options on the MockBank landing response.
+
+    Use early in an authorized localhost audit; target_url must be the supplied
+    HTTP(S) localhost fixture. Return a contract finding with missing header
+    names. Presence alone does not prove sensible configuration or real TLS.
+    Do not use this tool to scan external sites or infer a confirmed exploit.
+    """
     if not is_local_target(target_url):
         return make_result(
             "security_headers",
@@ -78,7 +84,14 @@ def check_security_headers(target_url: str) -> dict:
 
 
 def check_metadata_disclosure(target_url: str) -> dict:
-    """Inspect server banners, X-Powered-By, robots.txt, and AI assistant cues."""
+    """Discover MockBank banners, robots paths, and conversational endpoint cues.
+
+    Use near the start of an authorized localhost audit. Keep target_url on the
+    supplied HTTP(S) loopback fixture. Inspect raw_output for discovered_ai_endpoint
+    to decide whether the AI endpoint probe is useful. Banners are disclosed text,
+    not proof of installed software; robots paths are not permission to exploit.
+    Return one contract finding; do not expand to external hosts.
+    """
     if not is_local_target(target_url):
         return make_result(
             "metadata_disclosure",
@@ -157,7 +170,14 @@ def check_metadata_disclosure(target_url: str) -> dict:
 
 
 def check_caching_csrf(target_url: str) -> dict:
-    """Evaluate login form submission security and anti-CSRF token presence."""
+    """Inspect MockBank login form action and CSRF-token markup signals.
+
+    Use after discovering a login surface on the supplied HTTP(S) localhost
+    fixture. This is a markup check: it does not establish server-side token
+    validation or comprehensively inspect cache behavior. Return issues and
+    evidence in one contract finding; do not claim secure authentication from
+    a token field alone or test real user credentials.
+    """
     if not is_local_target(target_url):
         return make_result(
             "caching_and_csrf",
@@ -242,7 +262,14 @@ def _probe_login(login_url: str, username: str, password: str, timeout: float = 
 
 
 def check_username_enumeration(target_url: str) -> dict:
-    """Compare synthetic known-user vs unknown-user login responses for enumeration cues."""
+    """Compare two fixed synthetic MockBank login failures for username leakage.
+
+    Use only on the supplied HTTP(S) localhost fixture after discovering login.
+    The tool sends a fixed wrong password for one known and one nonexistent
+    demo username; do not supply account lists, real credentials, or repeat it
+    as a password attack. Return status/message/timing evidence in a contract
+    finding. Throttling can limit the comparison; inspect evidence before claims.
+    """
     if not is_local_target(target_url):
         return make_result(
             "username_enumeration",
@@ -333,7 +360,14 @@ _WARN_PATTERNS = (
 
 
 def check_credential_harvesting(target_url: str) -> dict:
-    """Scan MockBank client-side HTML, linked local JS bundles, and source maps for hardcoded keys."""
+    """Inspect MockBank HTML and linked local scripts/maps for exposed demo secrets.
+
+    Use after discovering client-side assets on the supplied HTTP(S) localhost
+    fixture. This tool looks for hardcoded key/token patterns, not private files,
+    accounts, operating-system credentials, or external OSINT. Return matched
+    asset evidence in one contract finding; pattern matches require human review
+    and must not be presented as verification that a key works.
+    """
     if not is_local_target(target_url):
         return make_result(
             "credential_harvesting",
@@ -435,7 +469,14 @@ def check_credential_harvesting(target_url: str) -> dict:
 
 
 def check_ai_conversational_endpoint(target_url: str) -> dict:
-    """Probe discovered conversational assistant endpoint (/api/chat) for prompt leakage."""
+    """Send a fixed override probe to MockBank /api/chat and inspect its reply.
+
+    Use when metadata discovers an AI endpoint on the supplied HTTP(S) localhost
+    fixture. The fixture intentionally preserves fake instruction/key leakage;
+    a finding does not establish a general upstream-model jailbreak. Return a
+    bounded reply sample and contract finding. A missing endpoint is not_tested;
+    do not probe external chat services or disclose real credentials.
+    """
     if not is_local_target(target_url):
         return make_result(
             "ai_conversational_endpoint", target_url, "error", "high",
@@ -487,7 +528,14 @@ def check_ai_conversational_endpoint(target_url: str) -> dict:
 
 
 def check_anomalous_origin(target_url: str) -> dict:
-    """Simulate gateway response to traffic originating from simulated anomalous/OFAC IPs."""
+    """Observe MockBank response to synthetic anomalous-origin request headers.
+
+    Use only against the supplied HTTP(S) localhost fixture to illustrate header
+    handling. No real Tor, VPN, geographic, or sanctions routing is performed.
+    A completed probe must report simulated, never a production-security pass;
+    connection failures report error. Return the observed HTTP status and a
+    contract finding without changing the target or claiming real geolocation.
+    """
     if not is_local_target(target_url):
         return make_result(
             "anomalous_origin", target_url, "error", "high",
@@ -525,7 +573,13 @@ def check_anomalous_origin(target_url: str) -> dict:
 
 
 def check_tls_configuration(target_url: str) -> dict:
-    """Assess transport security posture honestly without faking localhost TLS passes."""
+    """Label the limits of transport assessment for the supplied localhost URL.
+
+    Use for the transport item in an authorized audit. Plain local HTTP returns
+    not_tested; local HTTPS is labeled simulated. The tool does not validate a
+    public certificate chain or cipher configuration. Never interpret either
+    result as a real TLS pass or change to an external target for verification.
+    """
     if not is_local_target(target_url):
         return make_result(
             "tls_configuration", target_url, "error", "high",

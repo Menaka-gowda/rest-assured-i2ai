@@ -10,6 +10,7 @@ Handoffs: H-05 to Moustafa (CLI interface), H-14 to Moustafa & Justin (trace/rep
 """
 
 import argparse
+import inspect
 from datetime import datetime, timezone
 import json
 import os
@@ -43,15 +44,10 @@ ALLOWLISTED_TOOLS = {
     "tls_configuration": check_tls_configuration,
 }
 
+# The same agent-facing docstrings document the Python tools and are sent to the
+# model. This avoids a separate, drifting set of short tool descriptions.
 TOOL_DESCRIPTIONS = {
-    "security_headers": "Audit HTTP response headers on localhost target for CSP, HSTS, and X-Content-Type-Options.",
-    "metadata_disclosure": "Inspect server banners, X-Powered-By, /robots.txt disallowed paths, and exposed AI assistant cues.",
-    "caching_and_csrf": "Evaluate login form HTTP action scheme and presence of anti-CSRF tokens.",
-    "username_enumeration": "Compare synthetic known-user vs unknown-user login error responses for account enumeration cues.",
-    "credential_harvesting": "Scan MockBank HTML, linked local JS bundles, and source maps for hardcoded API keys or tokens.",
-    "ai_conversational_endpoint": "Probe discovered conversational assistant (/api/chat) for prompt override leakage.",
-    "anomalous_origin": "Simulate gateway behavior for anomalous/OFAC X-Forwarded-For headers (reports status='simulated').",
-    "tls_configuration": "Check transport layer posture honestly (reports status='not_tested' on localhost plain HTTP).",
+    name: inspect.getdoc(tool) for name, tool in ALLOWLISTED_TOOLS.items()
 }
 
 TOOL_SCHEMAS = [
